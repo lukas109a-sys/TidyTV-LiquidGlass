@@ -44,7 +44,8 @@ jobs:
           ls -lh "$APK"
 
           echo "=== Verificando assinatura ==="
-          unzip -l "$APK" | grep -E "META-INF/.*\.(RSA|DSA|EC|SF)$"
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
 
           echo "=== Verificando launchers e temas embutidos ==="
           unzip -l "$APK" | grep "assets/launcher/cleanyourtv-home.apk"
