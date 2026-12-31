@@ -1,98 +1,116 @@
+import java.util.Properties
+
 plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.android")
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 android {
-    namespace = "com.tidytv.clone"
-    compileSdk = 34
+    namespace = "dev.tidytv.app"
+    compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.tidytv.clone"
+        applicationId = "com.tidytv.liquidglass"
         minSdk = 26
-        targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        targetSdk = 36
+        versionCode = 20
+        versionName = "2.0.0"
+    }
 
-        vectorDrawables {
-            useSupportLibrary = true
+    // Release signing comes from keys/signing.properties, a git-ignored folder in the repo.
+    // Without it (CI, contributors) release builds fall back to the debug key.
+    val signing = rootProject.file("keys/signing.properties").takeIf { it.exists() }?.let { f ->
+        Properties().apply { f.inputStream().use { load(it) } }
+    }
+    signingConfigs {
+        if (signing != null) create("release") {
+            storeFile = rootProject.file("keys/" + signing.getProperty("storeFile"))
+            storePassword = signing.getProperty("storePassword")
+            keyAlias = signing.getProperty("keyAlias")
+            keyPassword = signing.getProperty("keyPassword")
         }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            // Phones are ARM; x86 native libraries (Conscrypt's are ~3 MB each) only serve emulators.
+            // Debug builds keep every ABI so any emulator still runs them.
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
         }
     }
-
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "17"
-    }
     buildFeatures {
         compose = true
-    }
-    composeOptions {
-        kotlinCompilerExtensionVersion = "1.5.14"
-    }
-    sourceSets {
-        getByName("main") {
-            assets.srcDir(layout.buildDirectory.dir("generated/tvlauncher_assets"))
-        }
+        buildConfig = true
     }
     packaging {
-        resources {
-            excludes += setOf(
-                "/META-INF/{AL2.0,LGPL2.1}",
-                "/META-INF/LICENSE.md",
-                "/META-INF/LICENSE-notice.md",
-                "/META-INF/NOTICE.md"
-            )
-        }
+        resources.excludes += setOf("META-INF/versions/9/OSGI-INF/MANIFEST.MF", "META-INF/DEPENDENCIES", "META-INF/LICENSE*", "META-INF/NOTICE*")
     }
+    testOptions { unitTests.isIncludeAndroidResources = true }
+    sourceSets["main"].assets.directories += "build/generated/lists"
 }
 
-// Automatically compiles :tvlauncher and embeds tvlauncher.apk into generated assets
-tasks.register<Copy>("bundleTvLauncher") {
-    dependsOn(":tvlauncher:assembleDebug")
-    from(project(":tvlauncher").layout.buildDirectory.file("outputs/apk/debug/tvlauncher-debug.apk"))
-    into(layout.buildDirectory.dir("generated/tvlauncher_assets"))
-    rename { "tvlauncher.apk" }
+// Snapshot of the upstream cleanyourtv lists, bundled so the app works offline.
+val copyLists by tasks.registering(Copy::class) {
+    from(rootProject.file("upstream/cleanyourtv/examples")) {
+        include("*/debloat.txt")
+        eachFile { path = "lists/" + file.parentFile.name + ".txt" }
+        includeEmptyDirs = false
+    }
+    into(layout.buildDirectory.dir("generated/lists"))
 }
-
-tasks.named("preBuild") {
-    dependsOn("bundleTvLauncher")
+// Looks for the Apple TV style home screen (cleanyourtv themes/, MIT): config, wallpapers and a preview.
+val copyThemes by tasks.registering(Copy::class) {
+    from(rootProject.file("upstream/cleanyourtv/themes")) {
+        include("default/**", "aurora/**", "glass/**", "glass-gallery/**", "midnight-glass/**", "scenes/**")
+        exclude("**/*.md", "**/*.py")
+    }
+    into(layout.buildDirectory.dir("generated/lists/themes"))
 }
-
-tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }.configureEach {
-    dependsOn("bundleTvLauncher")
-}
+tasks.named("preBuild") { dependsOn(copyLists, copyThemes) }
 
 dependencies {
-    val composeBom = platform("androidx.compose:compose-bom:2024.06.00")
-    implementation(composeBom)
-
-    implementation("androidx.core:core-ktx:1.13.1")
-    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.4")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.4")
-    implementation("androidx.activity:activity-compose:1.9.1")
-
-    implementation("androidx.compose.ui:ui")
-    implementation("androidx.compose.ui:ui-graphics")
-    implementation("androidx.compose.ui:ui-tooling-preview")
-    implementation("androidx.compose.material3:material3")
-    implementation("androidx.compose.material:material-icons-extended")
-
-    // Pure-Kotlin ADB over Wi-Fi (TCP 5555 + RSA auth + shell + push + install)
-    implementation("dev.mobile:dadb:1.2.7")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
-
-    debugImplementation("androidx.compose.ui:ui-tooling")
+    implementation(project(":adb"))
+    implementation(project(":core"))
+    // Kadb's Wireless debugging pairing needs TLS 1.3 keying material that the platform Conscrypt hides.
+    // Bundling Conscrypt makes Kadb use its own copy, so the hidden-API bypass it also ships is never needed.
+    implementation(libs.conscrypt.android)
+    // Google Play's in-app review dialog (only used when TidyTV was installed from Play).
+    implementation(libs.play.review.ktx)
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.ui.graphics)
+    implementation(libs.androidx.compose.ui.tooling.preview)
+    implementation(libs.androidx.compose.material3)
+    implementation("androidx.compose.material:material-icons-extended:1.7.8")
+    debugImplementation(libs.androidx.compose.ui.tooling)
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
+
+// Kadb pulls in a hidden-API bypass for the platform Conscrypt; Play flags it and it is unused with the bundled one.
+configurations.configureEach { exclude(group = "org.lsposed.hiddenapibypass") }
+
+// The Android Conscrypt jar has no JNI for the desktop JVM and would shadow Robolectric's own copy,
+// so unit tests run without it (the app itself is unchanged).
+configurations.matching { it.name.endsWith("UnitTestRuntimeClasspath") }.configureEach {
+    exclude(group = "org.conscrypt", module = "conscrypt-android")
+}
+
+// Screenshot and view model tests run once, on the debug variant.
+tasks.matching { it.name == "testReleaseUnitTest" }.configureEach { enabled = false }

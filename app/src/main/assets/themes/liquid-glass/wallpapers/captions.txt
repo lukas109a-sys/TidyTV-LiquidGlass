@@ -1,0 +1,3 @@
+01-safira-liquida.jpg=Safira Líquida
+02-aurora-cristal.jpg=Aurora Cristal
+03-cristal-luminoso.jpg=Cristal Luminoso

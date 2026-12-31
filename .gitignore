@@ -1,23 +1,29 @@
-# Gradle / Build outputs
 .gradle/
-**/build/
-dist/
+.kotlin/
+build/
 local.properties
-*.apk
-*.ap_
-*.aab
-*.dex
-
-# IDE files
 .idea/
 *.iml
-.vscode/
 .DS_Store
+app/build/
+dist/
+.taste-skill/
+assets/concepts/
+site/*.apk
+.wrangler/
+keys/
+*.idsig
 
-# Signing keys
-*.keystore
-*.jks
-key.properties
+# Video project: keep sources, not heavy media
+videos/*/assets/phone/*.mp4
+videos/*/film/assets/phone/*.mp4
+videos/*/film/renders/
+videos/*/film/.hyperframes/
+videos/*/film/node_modules/
+videos/*/assets/tv/*.png
+videos/*/assets/tv/rooms/
+videos/*/assets/tv/screens/sheet.png
 
-# Temporary generated assets
-app/src/main/assets/tvlauncher.apk
+# fastlane run output
+fastlane/report.xml
+fastlane/test_output/
