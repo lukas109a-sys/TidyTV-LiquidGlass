@@ -1,0 +1,23 @@
+# Gradle / Build outputs
+.gradle/
+**/build/
+dist/
+local.properties
+*.apk
+*.ap_
+*.aab
+*.dex
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# Signing keys
+*.keystore
+*.jks
+key.properties
+
+# Temporary generated assets
+app/src/main/assets/tvlauncher.apk

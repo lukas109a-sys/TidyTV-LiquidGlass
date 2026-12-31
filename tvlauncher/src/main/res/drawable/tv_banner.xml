@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+    <!-- Background gradient -->
+    <path android:pathData="M0,0h320v180h-320z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="320"
+                android:endY="180"
+                android:startX="0"
+                android:startY="0"
+                android:type="linear">
+                <item android:color="#FF0F172A" android:offset="0" />
+                <item android:color="#FF1D4ED8" android:offset="0.55" />
+                <item android:color="#FF0D9488" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Soft glow orbs -->
+    <path
+        android:fillColor="#3338BDF8"
+        android:pathData="M65,35 A60,60 0 1,1 64.9,35 Z" />
+    <path
+        android:fillColor="#2EA855F7"
+        android:pathData="M265,130 A55,55 0 1,1 264.9,130 Z" />
+    <!-- Central frosted TV emblem -->
+    <path
+        android:fillColor="#33FFFFFF"
+        android:pathData="M94,38 L226,38 A18,18 0 0,1 244,56 L244,124 A18,18 0 0,1 226,142 L94,142 A18,18 0 0,1 76,124 L76,56 A18,18 0 0,1 94,38 Z"
+        android:strokeColor="#88FFFFFF"
+        android:strokeWidth="2" />
+    <!-- 4 mini launcher glass tiles -->
+    <path
+        android:fillColor="#F2FFFFFF"
+        android:pathData="M116,58 L152,58 A8,8 0 0,1 160,66 L160,82 A8,8 0 0,1 152,90 L116,90 A8,8 0 0,1 108,82 L108,66 A8,8 0 0,1 116,58 Z" />
+    <path
+        android:fillColor="#D938BDF8"
+        android:pathData="M174,58 L204,58 A8,8 0 0,1 212,66 L212,82 A8,8 0 0,1 204,90 L174,90 A8,8 0 0,1 166,82 L166,66 A8,8 0 0,1 174,58 Z" />
+    <path
+        android:fillColor="#D934D399"
+        android:pathData="M116,98 L152,98 A8,8 0 0,1 160,106 L160,118 A8,8 0 0,1 152,126 L116,126 A8,8 0 0,1 108,118 L108,106 A8,8 0 0,1 116,98 Z" />
+    <path
+        android:fillColor="#D9A855F7"
+        android:pathData="M174,98 L204,98 A8,8 0 0,1 212,106 L212,118 A8,8 0 0,1 204,126 L174,126 A8,8 0 0,1 166,118 L166,106 A8,8 0 0,1 174,98 Z" />
+</vector>
