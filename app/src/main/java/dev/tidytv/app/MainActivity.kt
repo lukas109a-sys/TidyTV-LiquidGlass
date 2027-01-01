@@ -46,6 +46,7 @@ class MainActivity : ComponentActivity() {
                     lists = { Store.loadLists(app.assets) },
                     launcherApk = { home -> runCatching { app.assets.open("launcher/${home.asset}").use { it.readBytes() } }.getOrNull() },
                     voiceApk = { runCatching { app.assets.open("voice/tidytv-voice.apk").use { it.readBytes() } }.getOrNull() },
+                    downloadApk = ::httpDownload,
                     iconFromApk = dev.tidytv.app.data.ApkIcons(app, store)::iconFromApk,
                     labelFromApk = dev.tidytv.app.data.ApkIcons(app, store)::labelFromApk,
                     updates = if (!dev.tidytv.app.data.UpdateCheck.needed(installerOf(app.packageName))) null
@@ -168,6 +169,59 @@ class MainActivity : ComponentActivity() {
             c.disconnect()
         }
     }.getOrNull()
+
+    /** Downloads an APK binary (e.g. official Termux / Termux:X11 from GitHub Releases), following redirects. */
+    private suspend fun httpDownload(url: String, onProgress: (Long, Long) -> Unit): ByteArray? =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                var current = url
+                var redirects = 0
+                while (redirects < 6) {
+                    val c = java.net.URL(current).openConnection() as java.net.HttpURLConnection
+                    c.instanceFollowRedirects = false
+                    c.connectTimeout = 15_000
+                    c.readTimeout = 60_000
+                    c.setRequestProperty("User-Agent", "TidyTV/${BuildConfig.VERSION_NAME}")
+                    val code = c.responseCode
+                    if (code in setOf(301, 302, 303, 307, 308)) {
+                        val next = c.getHeaderField("Location")
+                        c.disconnect()
+                        if (next.isNullOrBlank()) return@runCatching null
+                        current = java.net.URL(java.net.URL(current), next).toString()
+                        redirects++
+                        continue
+                    }
+                    if (code != 200) {
+                        c.disconnect()
+                        return@runCatching null
+                    }
+                    val total = c.contentLengthLong
+                    val out = java.io.ByteArrayOutputStream()
+                    try {
+                        c.inputStream.use { input ->
+                            val buf = ByteArray(32 * 1024)
+                            var readTotal = 0L
+                            var lastReport = 0L
+                            while (true) {
+                                val n = input.read(buf)
+                                if (n < 0) break
+                                out.write(buf, 0, n)
+                                readTotal += n
+                                if (readTotal - lastReport >= 256 * 1024 || readTotal == total) {
+                                    lastReport = readTotal
+                                    onProgress(readTotal, total)
+                                }
+                            }
+                        }
+                        out.toByteArray()
+                    } finally {
+                        c.disconnect()
+                    }
+                    return@runCatching out.toByteArray()
+                }
+                null
+            }.getOrNull()
+        }
 
     private fun shareLogs() {
         val file = vm.exportLogs(File(cacheDir, "share"), BuildConfig.VERSION_NAME)

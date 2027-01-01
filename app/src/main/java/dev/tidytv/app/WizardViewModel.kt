@@ -200,6 +200,15 @@ data class VoiceButtonState(
     val message: RestoreUi.Finished? = null,
 )
 
+/** Estado do ambiente de computador Linux Desktop (Termux + Termux:X11 + XFCE4) na TV. */
+data class LinuxDesktopUiState(
+    val loading: Boolean = true,
+    val state: dev.tidytv.core.ops.LinuxDesktopState? = null,
+    val busy: Boolean = false,
+    val progress: String? = null,
+    val message: RestoreUi.Finished? = null,
+)
+
 /** Visuais disponíveis para a launcher de vidro (cleanyourtv themes/, MIT + Liquid Glass estilo iOS 26). */
 enum class LookId(val id: String, val title: String, val blurb: String) {
     LIQUID_GLASS("liquid-glass", "Liquid Glass", "Estilo iPhone (iOS 26): blocos de vidro cristalino, bordas especulares, dock flutuante e seletor Liquid Glass na TV."),
@@ -338,6 +347,7 @@ data class UiState(
     val voiceTarget: dev.tidytv.core.ops.VoiceTargetKind? = null,
     val voiceStatus: String? = null,
     val voiceButton: VoiceButtonState = VoiceButtonState(),
+    val linuxDesktop: LinuxDesktopUiState = LinuxDesktopUiState(),
 )
 
 /**
@@ -353,6 +363,8 @@ class WizardViewModel(
     private val launcherApk: (HomeApp) -> ByteArray?,
     /** Bundled TV voice helper APK (`assets/voice/tidytv-voice.apk`), or null in unit tests. */
     private val voiceApk: () -> ByteArray? = { null },
+    /** Downloads an external APK (Termux / Termux:X11) on demand from GitHub Releases. */
+    private val downloadApk: suspend (url: String, onProgress: (Long, Long) -> Unit) -> ByteArray? = { _, _ -> null },
     /** Turns an APK fetched from the TV into a PNG of its icon; returns the file path. Android only. */
     private val iconFromApk: ((pkg: String, apk: ByteArray) -> String?)? = null,
     /** The app's own name from its APK (the same file as the icon). Android only. */
@@ -424,6 +436,7 @@ class WizardViewModel(
             Step.ADS -> enterAds()
             Step.APPS -> loadApps()
             Step.VOICE_BUTTON -> enterVoiceButton()
+            Step.LINUX_DESKTOP -> enterLinuxDesktop()
             Step.RESCUE -> Unit
             else -> Unit
         }
@@ -464,6 +477,7 @@ class WizardViewModel(
     fun openAds() = wizard(WizardEvent.OpenAds)
     fun openApps() = wizard(WizardEvent.OpenApps)
     fun openVoiceButton() = wizard(WizardEvent.OpenVoiceButton)
+    fun openLinuxDesktop() = wizard(WizardEvent.OpenLinuxDesktop)
 
     private var pendingSaved: FoundTv? = null
 
@@ -770,6 +784,161 @@ class WizardViewModel(
                         busy = false,
                         message = if (ok) RestoreUi.Finished("Tela de voz aberta na TV! Fale no controle da TV para testar.", ok = true)
                         else RestoreUi.Finished("Não foi possível abrir o módulo de voz na TV.", ok = false),
+                    ),
+                )
+            }
+        }
+    }
+
+    // ---------- Linux Desktop (Termux + Termux:X11 + XFCE4 na TV) ----------
+
+    private fun enterLinuxDesktop() = refreshLinuxDesktop()
+
+    fun refreshLinuxDesktop() {
+        val lg = log ?: return
+        _ui.update { it.copy(linuxDesktop = it.linuxDesktop.copy(loading = true, message = null)) }
+        viewModelScope.launch {
+            val state = withShell { s -> runCatching { dev.tidytv.core.ops.LinuxDesktop(s, lg).read() }.getOrNull() }
+            _ui.update {
+                it.copy(
+                    linuxDesktop = LinuxDesktopUiState(
+                        loading = false,
+                        state = state,
+                        message = if (state == null) RestoreUi.Finished("A TV não respondeu. Confira se está ligada e na mesma rede.", ok = false) else null,
+                    ),
+                )
+            }
+        }
+    }
+
+    fun installLinuxDesktop() {
+        val lg = log ?: return
+        if (_ui.value.linuxDesktop.busy) return
+        _ui.update {
+            it.copy(
+                linuxDesktop = it.linuxDesktop.copy(
+                    busy = true,
+                    progress = "Preparando instalação do Linux Desktop…",
+                    message = null,
+                ),
+            )
+        }
+        viewModelScope.launch {
+            val outcome = withShell { s ->
+                dev.tidytv.core.ops.LinuxDesktop(s, lg).installAndSetup(
+                    downloadApk = { url, label ->
+                        _ui.update { it.copy(linuxDesktop = it.linuxDesktop.copy(progress = "Baixando $label…")) }
+                        downloadApk(url) { read, total ->
+                            val mb = read / (1024 * 1024)
+                            val txt = if (total > 0) {
+                                val totalMb = (total / (1024 * 1024)).coerceAtLeast(1)
+                                "Baixando $label: $mb / $totalMb MB…"
+                            } else {
+                                "Baixando $label: $mb MB…"
+                            }
+                            _ui.update { it.copy(linuxDesktop = it.linuxDesktop.copy(progress = txt)) }
+                        }
+                    },
+                    onProgress = { step ->
+                        _ui.update { it.copy(linuxDesktop = it.linuxDesktop.copy(progress = step)) }
+                    },
+                )
+            } ?: dev.tidytv.core.ops.LinuxDesktopOutcome.Disconnected
+            trace.line("linux desktop install: $outcome")
+            val (nextState, msg) = when (outcome) {
+                is dev.tidytv.core.ops.LinuxDesktopOutcome.InstallerStarted -> outcome.state to RestoreUi.Finished(
+                    "Instalação iniciada na tela da TV! Acompanhe o progresso no terminal da TV (leva 3 a 8 min); ao terminar, o Desktop Linux XFCE abre automaticamente em tela cheia.",
+                    ok = true,
+                )
+                is dev.tidytv.core.ops.LinuxDesktopOutcome.Failed -> _ui.value.linuxDesktop.state to RestoreUi.Finished(outcome.reason, ok = false)
+                else -> _ui.value.linuxDesktop.state to RestoreUi.Finished(
+                    "A TV parou de responder durante a instalação. Confira a rede e tente novamente.",
+                    ok = false,
+                )
+            }
+            _ui.update {
+                it.copy(
+                    linuxDesktop = it.linuxDesktop.copy(
+                        loading = false,
+                        busy = false,
+                        progress = null,
+                        state = nextState,
+                        message = msg,
+                    ),
+                )
+            }
+        }
+    }
+
+    fun launchLinuxDesktop(legacyDrawing: Boolean = false) {
+        val lg = log ?: return
+        if (_ui.value.linuxDesktop.busy) return
+        _ui.update {
+            it.copy(
+                linuxDesktop = it.linuxDesktop.copy(
+                    busy = true,
+                    progress = if (legacyDrawing) "Abrindo Linux Desktop em modo compatível…" else "Abrindo Linux Desktop (XFCE4) na TV…",
+                    message = null,
+                ),
+            )
+        }
+        viewModelScope.launch {
+            val outcome = withShell { s -> dev.tidytv.core.ops.LinuxDesktop(s, lg).launchDesktop(legacyDrawing) }
+                ?: dev.tidytv.core.ops.LinuxDesktopOutcome.Disconnected
+            trace.line("linux desktop launch (legacy=$legacyDrawing): $outcome")
+            val (nextState, msg) = when (outcome) {
+                is dev.tidytv.core.ops.LinuxDesktopOutcome.Launched -> outcome.state to RestoreUi.Finished(
+                    "Linux Desktop aberto na TV! Use seu mouse e teclado USB ou Bluetooth.",
+                    ok = true,
+                )
+                is dev.tidytv.core.ops.LinuxDesktopOutcome.Failed -> _ui.value.linuxDesktop.state to RestoreUi.Finished(outcome.reason, ok = false)
+                else -> _ui.value.linuxDesktop.state to RestoreUi.Finished("A TV não respondeu. Tente novamente.", ok = false)
+            }
+            _ui.update {
+                it.copy(
+                    linuxDesktop = it.linuxDesktop.copy(
+                        loading = false,
+                        busy = false,
+                        progress = null,
+                        state = nextState,
+                        message = msg,
+                    ),
+                )
+            }
+        }
+    }
+
+    fun uninstallLinuxDesktop() {
+        val lg = log ?: return
+        if (_ui.value.linuxDesktop.busy) return
+        _ui.update {
+            it.copy(
+                linuxDesktop = it.linuxDesktop.copy(
+                    busy = true,
+                    progress = "Removendo Termux e Termux:X11 da TV…",
+                    message = null,
+                ),
+            )
+        }
+        viewModelScope.launch {
+            val outcome = withShell { s -> dev.tidytv.core.ops.LinuxDesktop(s, lg).uninstall() }
+                ?: dev.tidytv.core.ops.LinuxDesktopOutcome.Disconnected
+            trace.line("linux desktop uninstall: $outcome")
+            val (nextState, msg) = when (outcome) {
+                is dev.tidytv.core.ops.LinuxDesktopOutcome.Uninstalled -> outcome.state to RestoreUi.Finished(
+                    "Linux Desktop (Termux e Termux:X11) removido da TV e espaço liberado.",
+                    ok = true,
+                )
+                else -> _ui.value.linuxDesktop.state to RestoreUi.Finished("A TV parou de responder. Tente novamente.", ok = false)
+            }
+            _ui.update {
+                it.copy(
+                    linuxDesktop = it.linuxDesktop.copy(
+                        loading = false,
+                        busy = false,
+                        progress = null,
+                        state = nextState,
+                        message = msg,
                     ),
                 )
             }

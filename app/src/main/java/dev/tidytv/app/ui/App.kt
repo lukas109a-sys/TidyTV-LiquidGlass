@@ -30,6 +30,7 @@ import dev.tidytv.core.ops.isOff
 import dev.tidytv.core.ops.offByUs
 import dev.tidytv.app.ui.screens.GetReadyScreen
 import dev.tidytv.app.ui.screens.HomeScreenStep
+import dev.tidytv.app.ui.screens.LinuxDesktopScreen
 import dev.tidytv.app.ui.screens.ReviewScreen
 import dev.tidytv.app.ui.screens.TidyingScreen
 import dev.tidytv.app.ui.screens.UnsupportedScreen
@@ -148,6 +149,8 @@ private fun StepScreen(step: Step, s: UiState, vm: WizardViewModel?, onShareLogs
             { vm?.openTidy() }, { vm?.openRemote() }, { vm?.openFiles() }, { vm?.openHomeScreen() }, { vm?.openRestore() }, { vm?.back() }, { vm?.openCheck() }, { vm?.openSpace() }, { vm?.openAds() }, { vm?.openApps() },
             onVoiceButton = { vm?.openVoiceButton() },
             voiceButtonActive = s.voiceButton.state?.active == true,
+            onLinuxDesktop = { vm?.openLinuxDesktop() },
+            linuxDesktopReady = s.linuxDesktop.state?.readyToLaunch == true,
             facts = s.hubFacts,
             voiceTarget = s.voiceTarget,
             voiceStatus = s.voiceStatus,
@@ -161,6 +164,15 @@ private fun StepScreen(step: Step, s: UiState, vm: WizardViewModel?, onShareLogs
             onEnable = { vm?.enableVoiceButton() },
             onDisable = { vm?.disableVoiceButton() },
             onTest = { vm?.testVoiceButton() },
+            onBack = { vm?.toHub() },
+        )
+        Step.LINUX_DESKTOP -> LinuxDesktopScreen(
+            s = s.linuxDesktop,
+            tvName = s.tv?.title,
+            onInstall = { vm?.installLinuxDesktop() },
+            onLaunch = { legacy -> vm?.launchLinuxDesktop(legacy) },
+            onRefresh = { vm?.refreshLinuxDesktop() },
+            onUninstall = { vm?.uninstallLinuxDesktop() },
             onBack = { vm?.toHub() },
         )
         Step.REMOTE -> RemoteScreen(

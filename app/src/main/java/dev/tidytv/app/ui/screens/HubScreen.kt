@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.CleaningServices
+import androidx.compose.material.icons.rounded.DesktopWindows
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.Mic
@@ -85,6 +86,8 @@ fun HubScreen(
     onApps: () -> Unit = {},
     onVoiceButton: () -> Unit = {},
     voiceButtonActive: Boolean = false,
+    onLinuxDesktop: () -> Unit = {},
+    linuxDesktopReady: Boolean = false,
     facts: dev.tidytv.app.HubFacts = dev.tidytv.app.HubFacts(),
     voiceTarget: VoiceTargetKind? = null,
     voiceStatus: String? = null,
@@ -111,6 +114,7 @@ fun HubScreen(
         add(HubItem(Icons.Rounded.SettingsRemote, "Controle", Tidy.Purple, Color.White, onClick = onRemote))
         add(HubItem(Icons.Rounded.SettingsVoice, "Botão de voz", Color(0xFFDC2626), Color.White, if (voiceButtonActive) "Ativo" else null, onVoiceButton))
         if (!fireTv) add(HubItem(Icons.Rounded.Home, "Tela inicial", Tidy.Green, Color.White, onClick = onHomeScreen))
+        add(HubItem(Icons.Rounded.DesktopWindows, "Linux Desktop", Color(0xFF0F766E), Color.White, if (linuxDesktopReady) "Pronto" else "PC na TV", onLinuxDesktop))
         add(HubItem(Icons.Rounded.Upload, "Enviar arquivos", Tidy.Orange, Color.White, onClick = onFiles))
         add(HubItem(Icons.Rounded.Apps, "Aplicativos", Tidy.Blue, Color.White, onClick = onApps))
         add(HubItem(Icons.Rounded.TaskAlt, "Verificar TV", Tidy.Yellow, Tidy.Ink, onClick = onCheck))

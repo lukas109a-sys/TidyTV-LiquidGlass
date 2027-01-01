@@ -320,6 +320,46 @@ class FakeTv(
                 }
             }
             c == dev.tidytv.core.ops.TvVoiceBridge.REMOVE_TMP -> { files.remove(dev.tidytv.core.ops.TvVoiceBridge.APK_TMP); "" }
+            c == "pm install -r ${dev.tidytv.core.ops.LinuxDesktop.TERMUX_APK_TMP}" -> {
+                if (dev.tidytv.core.ops.LinuxDesktop.TERMUX_APK_TMP !in files) "Error: Unable to open file\n"
+                else {
+                    if (installAnswer.startsWith("Success")) {
+                        installed += dev.tidytv.core.ops.LinuxDesktop.TERMUX_PKG
+                        files[dev.tidytv.core.ops.LinuxDesktop.TERMUX_BASH] = "bash"
+                    }
+                    "Performing Streamed Install\n$installAnswer\n"
+                }
+            }
+            c == "pm install -r ${dev.tidytv.core.ops.LinuxDesktop.X11_APK_TMP}" -> {
+                if (dev.tidytv.core.ops.LinuxDesktop.X11_APK_TMP !in files) "Error: Unable to open file\n"
+                else {
+                    if (installAnswer.startsWith("Success")) installed += dev.tidytv.core.ops.LinuxDesktop.X11_PKG
+                    "Performing Streamed Install\n$installAnswer\n"
+                }
+            }
+            c.startsWith("rm -f /data/local/tmp/tidytv-") -> { files.remove(args.last()); "" }
+            c.startsWith("run-as com.termux sh -c 'test ") -> {
+                val path = c.substringAfter("test -").drop(2).substringBefore(" &&")
+                if (path in files) "ok\n" else ""
+            }
+            c.contains("| run-as com.termux sh -c \"mkdir -p ") -> {
+                val path = c.substringAfter("cat > '").substringBefore("'")
+                val body = c.substringAfter("\n").substringBeforeLast("\n")
+                files[path] = body
+                "ok\n"
+            }
+            c.startsWith("am startservice --user 0 -n com.termux/") -> {
+                launched += "com.termux/.RunCommandService"
+                "Starting service: Intent { cmp=com.termux/com.termux.app.RunCommandService }\n"
+            }
+            c.startsWith("am start --user 0 -n ") -> {
+                launched += args[4]
+                "Starting: Intent { cmp=${args[4]} }\n"
+            }
+            c.startsWith("am force-stop ") -> ""
+            c.startsWith("device_config ") -> ""
+            c.startsWith("dumpsys deviceidle whitelist ") -> ""
+            c.startsWith("pidof ") -> ""
             c.startsWith("cmd appops ") -> ""
 
             c == Commands.RESOLVE_HOME -> home()?.let { "priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=true\n$it\n" }
