@@ -337,7 +337,8 @@ class FakeTv(
                     "Performing Streamed Install\n$installAnswer\n"
                 }
             }
-            c.startsWith("rm -f /data/local/tmp/tidytv-") -> { files.remove(args.last()); "" }
+            c == "rm -f ${dev.tidytv.core.ops.LinuxDesktop.TERMUX_APK_TMP}" ||
+                c == "rm -f ${dev.tidytv.core.ops.LinuxDesktop.X11_APK_TMP}" -> { files.remove(args.last()); "" }
             c.startsWith("run-as com.termux sh -c 'test ") -> {
                 val path = c.substringAfter("test -").drop(2).substringBefore(" &&")
                 if (path in files) "ok\n" else ""
@@ -353,8 +354,8 @@ class FakeTv(
                 "Starting service: Intent { cmp=com.termux/com.termux.app.RunCommandService }\n"
             }
             c.startsWith("am start --user 0 -n ") -> {
-                launched += args[4]
-                "Starting: Intent { cmp=${args[4]} }\n"
+                launched += args.last()
+                "Starting: Intent { cmp=${args.last()} }\n"
             }
             c.startsWith("am force-stop ") -> ""
             c.startsWith("device_config ") -> ""
