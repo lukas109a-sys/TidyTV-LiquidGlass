@@ -30,8 +30,8 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x gradlew
 
-      - name: Unit tests (:core & :adb)
-        run: ./gradlew :core:test :adb:test --stacktrace
+      - name: Unit tests (:core, :adb & :tvhome)
+        run: ./gradlew :core:test :adb:test :tvhome:testDebugUnitTest --stacktrace
 
       - name: Build release APK
         run: ./gradlew :app:assembleRelease --stacktrace
@@ -47,9 +47,10 @@ jobs:
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
           "$APKSIGNER" verify --verbose --print-certs "$APK"
 
-          echo "=== Verificando launchers e temas embutidos ==="
+          echo "=== Verificando launchers, modulo de voz e temas embutidos ==="
           unzip -l "$APK" | grep "assets/launcher/cleanyourtv-home.apk"
           unzip -l "$APK" | grep "assets/launcher/tvhome.apk"
+          unzip -l "$APK" | grep "assets/voice/tidytv-voice.apk"
           unzip -l "$APK" | grep "assets/themes/liquid-glass/config.json"
           unzip -l "$APK" | grep "assets/themes/liquid-glass/screenshot.jpg"
           unzip -l "$APK" | grep "assets/themes/glass/config.json"
@@ -69,7 +70,7 @@ jobs:
       - name: Stage release APK
         run: |
           mkdir -p release-apks
-          cp app/build/outputs/apk/release/app-release.apk release-apks/TidyTV-PTBR-LiquidGlass-v2.0.0.apk
+          cp app/build/outputs/apk/release/app-release.apk release-apks/TidyTV-PTBR-LiquidGlass-v2.1.0.apk
           ls -lh release-apks/
 
       - name: Upload APK artifact

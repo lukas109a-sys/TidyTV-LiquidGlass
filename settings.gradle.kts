@@ -20,4 +20,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "tidytv"
-include(":core", ":adb", ":app")
+include(":core", ":adb", ":tvhome", ":tvvoice", ":app")

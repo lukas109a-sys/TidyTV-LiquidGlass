@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.SettingsRemote
+import androidx.compose.material.icons.rounded.SettingsVoice
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.TaskAlt
@@ -82,6 +83,8 @@ fun HubScreen(
     onSpace: () -> Unit = {},
     onAds: () -> Unit = {},
     onApps: () -> Unit = {},
+    onVoiceButton: () -> Unit = {},
+    voiceButtonActive: Boolean = false,
     facts: dev.tidytv.app.HubFacts = dev.tidytv.app.HubFacts(),
     voiceTarget: VoiceTargetKind? = null,
     voiceStatus: String? = null,
@@ -106,8 +109,9 @@ fun HubScreen(
     val items = buildList {
         add(HubItem(Icons.Rounded.CleaningServices, "Limpar TV", Tidy.Blue, Color.White, if (appsOff > 0) (if (appsOff == 1) "1 desat." else "$appsOff desat.") else null, onTidy))
         add(HubItem(Icons.Rounded.SettingsRemote, "Controle", Tidy.Purple, Color.White, onClick = onRemote))
-        add(HubItem(Icons.Rounded.Upload, "Enviar arquivos", Tidy.Orange, Color.White, onClick = onFiles))
+        add(HubItem(Icons.Rounded.SettingsVoice, "Botão de voz", Color(0xFFDC2626), Color.White, if (voiceButtonActive) "Ativo" else null, onVoiceButton))
         if (!fireTv) add(HubItem(Icons.Rounded.Home, "Tela inicial", Tidy.Green, Color.White, onClick = onHomeScreen))
+        add(HubItem(Icons.Rounded.Upload, "Enviar arquivos", Tidy.Orange, Color.White, onClick = onFiles))
         add(HubItem(Icons.Rounded.Apps, "Aplicativos", Tidy.Blue, Color.White, onClick = onApps))
         add(HubItem(Icons.Rounded.TaskAlt, "Verificar TV", Tidy.Yellow, Tidy.Ink, onClick = onCheck))
         add(HubItem(Icons.Rounded.Storage, "Liberar espaço", Tidy.Green, Color.White, onClick = onSpace))

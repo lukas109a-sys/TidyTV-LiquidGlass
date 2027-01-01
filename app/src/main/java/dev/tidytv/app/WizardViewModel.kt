@@ -192,9 +192,17 @@ sealed interface HomeState {
     data class Look(val look: LookState, val back: HomeState? = null) : HomeState
 }
 
-/** Visuais disponíveis para a launcher de vidro (cleanyourtv themes/, MIT + Liquid Glass exclusivo). */
+/** Estado do botão de voz físico do controle remoto da TV -> SmartTube. */
+data class VoiceButtonState(
+    val loading: Boolean = true,
+    val state: dev.tidytv.core.ops.TvVoiceState? = null,
+    val busy: Boolean = false,
+    val message: RestoreUi.Finished? = null,
+)
+
+/** Visuais disponíveis para a launcher de vidro (cleanyourtv themes/, MIT + Liquid Glass estilo iOS 26). */
 enum class LookId(val id: String, val title: String, val blurb: String) {
-    LIQUID_GLASS("liquid-glass", "Liquid Glass", "Vidro líquido translúcido, brilho especular, 3 fundos luminosos e halo na cor do app."),
+    LIQUID_GLASS("liquid-glass", "Liquid Glass", "Estilo iPhone (iOS 26): blocos de vidro cristalino, bordas especulares, dock flutuante e seletor Liquid Glass na TV."),
     GLASS("glass", "Vidro", "Dock em vidro fosco, iluminação suave e brilho na cor de cada aplicativo."),
     GLASS_GALLERY("glass-gallery", "Galeria de Vidro", "Dock em vidro 30% translúcido com 7 colunas e 3 papéis de parede rotativos."),
     MIDNIGHT_GLASS("midnight-glass", "Vidro Noturno", "Vidro escuro cinematográfico com 5 fundos e relógio de descanso."),
@@ -329,6 +337,7 @@ data class UiState(
     /** Alvo detectado na TV para busca por voz (SmartTube com fallback para YouTube). */
     val voiceTarget: dev.tidytv.core.ops.VoiceTargetKind? = null,
     val voiceStatus: String? = null,
+    val voiceButton: VoiceButtonState = VoiceButtonState(),
 )
 
 /**
@@ -342,6 +351,8 @@ class WizardViewModel(
     private val demo: DemoBackend?,
     private val lists: () -> ListCatalog,
     private val launcherApk: (HomeApp) -> ByteArray?,
+    /** Bundled TV voice helper APK (`assets/voice/tidytv-voice.apk`), or null in unit tests. */
+    private val voiceApk: () -> ByteArray? = { null },
     /** Turns an APK fetched from the TV into a PNG of its icon; returns the file path. Android only. */
     private val iconFromApk: ((pkg: String, apk: ByteArray) -> String?)? = null,
     /** The app's own name from its APK (the same file as the icon). Android only. */
@@ -412,6 +423,7 @@ class WizardViewModel(
             Step.SPACE -> enterSpace()
             Step.ADS -> enterAds()
             Step.APPS -> loadApps()
+            Step.VOICE_BUTTON -> enterVoiceButton()
             Step.RESCUE -> Unit
             else -> Unit
         }
@@ -451,6 +463,7 @@ class WizardViewModel(
     fun openSpace() = wizard(WizardEvent.OpenSpace)
     fun openAds() = wizard(WizardEvent.OpenAds)
     fun openApps() = wizard(WizardEvent.OpenApps)
+    fun openVoiceButton() = wizard(WizardEvent.OpenVoiceButton)
 
     private var pendingSaved: FoundTv? = null
 
@@ -639,8 +652,127 @@ class WizardViewModel(
 
     private fun detectVoiceTarget() {
         viewModelScope.launch {
+            val lg = log
+            if (lg != null) {
+                val state = withShell { s -> runCatching { dev.tidytv.core.ops.TvVoiceBridge(s, lg).read() }.getOrNull() }
+                if (state != null) {
+                    _ui.update {
+                        it.copy(
+                            voiceTarget = state.voiceTarget?.kind ?: it.voiceTarget,
+                            voiceButton = it.voiceButton.copy(loading = false, state = state),
+                        )
+                    }
+                    return@launch
+                }
+            }
             val target = withShell { s -> runCatching { dev.tidytv.core.ops.VoiceSearch(s).detectTarget() }.getOrNull() }
             if (target != null) _ui.update { it.copy(voiceTarget = target.kind) }
+        }
+    }
+
+    // ---------- Botão de voz físico do controle remoto da TV ----------
+
+    private fun enterVoiceButton() {
+        val lg = log ?: return
+        _ui.update { it.copy(voiceButton = VoiceButtonState(loading = true)) }
+        viewModelScope.launch {
+            val state = withShell { s -> runCatching { dev.tidytv.core.ops.TvVoiceBridge(s, lg).read() }.getOrNull() }
+            _ui.update {
+                it.copy(
+                    voiceTarget = state?.voiceTarget?.kind ?: it.voiceTarget,
+                    voiceButton = VoiceButtonState(
+                        loading = false,
+                        state = state,
+                        message = if (state == null) RestoreUi.Finished("A TV não respondeu. Confira se está ligada e na mesma rede.", ok = false) else null,
+                    ),
+                )
+            }
+        }
+    }
+
+    fun enableVoiceButton() {
+        val lg = log ?: return
+        if (_ui.value.voiceButton.busy) return
+        val apk = voiceApk()
+        if (apk == null || apk.isEmpty()) {
+            _ui.update {
+                it.copy(voiceButton = it.voiceButton.copy(message = RestoreUi.Finished("Módulo TidyTV Voz não encontrado no pacote.", ok = false)))
+            }
+            return
+        }
+        val sdk = _ui.value.tv?.sdk ?: 0
+        _ui.update { it.copy(voiceButton = it.voiceButton.copy(busy = true, message = null)) }
+        viewModelScope.launch {
+            val outcome = withShell { s -> dev.tidytv.core.ops.TvVoiceBridge(s, lg).installAndEnable(apk, sdk) }
+                ?: dev.tidytv.core.ops.TvVoiceOutcome.Disconnected
+            trace.line("tv voice enable: $outcome")
+            val (nextState, msg) = when (outcome) {
+                is dev.tidytv.core.ops.TvVoiceOutcome.Enabled -> outcome.state to RestoreUi.Finished(
+                    "Pronto! Agora aperte o botão de voz do controle da TV e fale sua música ou vídeo para abrir direto no ${outcome.state.voiceTarget?.kind?.displayName ?: "SmartTube"}.",
+                    ok = true,
+                )
+                dev.tidytv.core.ops.TvVoiceOutcome.NoSpace -> _ui.value.voiceButton.state to RestoreUi.Finished(
+                    "A TV está sem espaço livre. Use Liberar espaço no menu anterior e tente novamente.",
+                    ok = false,
+                )
+                is dev.tidytv.core.ops.TvVoiceOutcome.InstallFailed -> _ui.value.voiceButton.state to RestoreUi.Finished(
+                    "Não foi possível instalar o módulo de voz na TV (${outcome.reason}).",
+                    ok = false,
+                )
+                else -> _ui.value.voiceButton.state to RestoreUi.Finished(
+                    "A TV parou de responder. Confira se está ligada e na mesma rede e tente novamente.",
+                    ok = false,
+                )
+            }
+            _ui.update {
+                it.copy(
+                    voiceTarget = nextState?.voiceTarget?.kind ?: it.voiceTarget,
+                    voiceButton = it.voiceButton.copy(loading = false, busy = false, state = nextState, message = msg),
+                )
+            }
+        }
+    }
+
+    fun disableVoiceButton() {
+        val lg = log ?: return
+        if (_ui.value.voiceButton.busy) return
+        val sdk = _ui.value.tv?.sdk ?: 0
+        _ui.update { it.copy(voiceButton = it.voiceButton.copy(busy = true, message = null)) }
+        viewModelScope.launch {
+            val outcome = withShell { s -> dev.tidytv.core.ops.TvVoiceBridge(s, lg).disableAndRestore(sdk) }
+                ?: dev.tidytv.core.ops.TvVoiceOutcome.Disconnected
+            trace.line("tv voice disable: $outcome")
+            val (nextState, msg) = when (outcome) {
+                is dev.tidytv.core.ops.TvVoiceOutcome.Disabled -> outcome.state to RestoreUi.Finished(
+                    "Google Assistente original restaurado e módulo de voz removido da TV.",
+                    ok = true,
+                )
+                else -> _ui.value.voiceButton.state to RestoreUi.Finished(
+                    "A TV parou de responder. Tente novamente.",
+                    ok = false,
+                )
+            }
+            _ui.update {
+                it.copy(voiceButton = it.voiceButton.copy(loading = false, busy = false, state = nextState, message = msg))
+            }
+        }
+    }
+
+    fun testVoiceButton() {
+        val lg = log ?: return
+        if (_ui.value.voiceButton.busy) return
+        _ui.update { it.copy(voiceButton = it.voiceButton.copy(busy = true, message = null)) }
+        viewModelScope.launch {
+            val ok = withShell { s -> dev.tidytv.core.ops.TvVoiceBridge(s, lg).testOnTv() } == true
+            _ui.update {
+                it.copy(
+                    voiceButton = it.voiceButton.copy(
+                        busy = false,
+                        message = if (ok) RestoreUi.Finished("Tela de voz aberta na TV! Fale no controle da TV para testar.", ok = true)
+                        else RestoreUi.Finished("Não foi possível abrir o módulo de voz na TV.", ok = false),
+                    ),
+                )
+            }
         }
     }
 

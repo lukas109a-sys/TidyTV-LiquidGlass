@@ -33,6 +33,7 @@ import dev.tidytv.app.ui.screens.HomeScreenStep
 import dev.tidytv.app.ui.screens.ReviewScreen
 import dev.tidytv.app.ui.screens.TidyingScreen
 import dev.tidytv.app.ui.screens.UnsupportedScreen
+import dev.tidytv.app.ui.screens.VoiceButtonScreen
 import dev.tidytv.app.ui.screens.WelcomeScreen
 import dev.tidytv.core.flow.Mode
 import dev.tidytv.core.flow.Step
@@ -144,12 +145,23 @@ private fun StepScreen(step: Step, s: UiState, vm: WizardViewModel?, onShareLogs
         Step.RESCUE -> RescueScreen(s.rescue, { vm?.stopRescue() }, { s.rescue.tv?.let { vm?.startRescue(it) } }, { vm?.stopRescue() })
         Step.HUB -> HubScreen(
             s.tv, s.done.records.offByUs().count { !dev.tidytv.core.lists.Launchers.isHomeApp(it) }, s.wizard.kind == dev.tidytv.core.flow.TvKind.FIRE_TV,
-            { vm?.openTidy() }, { vm?.openRemote() }, { vm?.openFiles() }, { vm?.openHomeScreen() }, { vm?.openRestore() }, { vm?.back() }, { vm?.openCheck() }, { vm?.openSpace() }, { vm?.openAds() }, { vm?.openApps() }, s.hubFacts,
+            { vm?.openTidy() }, { vm?.openRemote() }, { vm?.openFiles() }, { vm?.openHomeScreen() }, { vm?.openRestore() }, { vm?.back() }, { vm?.openCheck() }, { vm?.openSpace() }, { vm?.openAds() }, { vm?.openApps() },
+            onVoiceButton = { vm?.openVoiceButton() },
+            voiceButtonActive = s.voiceButton.state?.active == true,
+            facts = s.hubFacts,
             voiceTarget = s.voiceTarget,
             voiceStatus = s.voiceStatus,
             onVoiceSearch = { vm?.searchByVoice(it) },
             onVoiceUnavailable = { vm?.voiceUnavailable() },
             onClearVoiceStatus = { vm?.clearVoiceStatus() },
+        )
+        Step.VOICE_BUTTON -> VoiceButtonScreen(
+            s = s.voiceButton,
+            tvName = s.tv?.title,
+            onEnable = { vm?.enableVoiceButton() },
+            onDisable = { vm?.disableVoiceButton() },
+            onTest = { vm?.testVoiceButton() },
+            onBack = { vm?.toHub() },
         )
         Step.REMOTE -> RemoteScreen(
             s.remote, s.tv?.title, { vm?.press(it) }, { vm?.type(it) }, { vm?.launchApp(it) }, { vm?.dismissRemoteMessage(); vm?.clearVoiceStatus() }, { vm?.toHub() }, { vm?.togglePin(it) }, { p, d -> vm?.movePin(p, d) }, { vm?.takeScreenshot() },

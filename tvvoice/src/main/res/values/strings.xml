@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TidyTV Voz (SmartTube)</string>
+    <string name="a11y_label">TidyTV Voz — Botão do controle</string>
+    <string name="a11y_description">Redireciona o botão de voz do controle da TV para pesquisar direto no SmartTube (ou YouTube se o SmartTube não estiver instalado).</string>
+</resources>

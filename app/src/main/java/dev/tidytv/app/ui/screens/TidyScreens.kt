@@ -154,8 +154,8 @@ fun HomeScreenStep(
                             app = HomeApp.STYLED,
                             presetLook = LookId.LIQUID_GLASS,
                             title = "Liquid Glass",
-                            tag = "Recomendado",
-                            benefit = "Vidro líquido translúcido, brilho especular e fundos luminosos",
+                            tag = "Estilo iPhone",
+                            benefit = "Vidro líquido cristalino estilo iPhone (iOS 26), bordas especulares, dock flutuante e opção Liquid Glass direto na TV",
                             themePreviewId = "liquid-glass",
                         ),
                     )
@@ -295,7 +295,7 @@ val HomeApp.title: String get() = when (this) {
 
 private val HomeApp.blurb: String get() = when (this) {
     HomeApp.SIMPLE -> "Uma tela calma e ultraleve (54 KB) só com seus apps, HDMI e relógio. Reorganize os apps direto pela TV. Dá para voltar à original a qualquer momento."
-    HomeApp.STYLED -> "Launcher oficial estilo Apple TV (~639 KB) com suporte nativo a temas Liquid Glass, Vidro Fosco, Galeria de Vidro, Aurora, Cenas ou sua própria foto 4K."
+    HomeApp.STYLED -> "Launcher com visual Liquid Glass estilo iPhone (iOS 26), cards cristalinos, dock em vidro flutuante e seletor Liquid Glass / Vidro / Padrão direto na TV."
     HomeApp.PROJECTIVY -> "Launcher gratuita popular com fileiras personalizáveis. Instalada direto pela Play Store da TV."
 }
 
@@ -307,7 +307,7 @@ private val HomeApp.preview: Int? get() = when (this) {
 
 val HomeApp.tip: String get() = when (this) {
     HomeApp.SIMPLE -> "Aperte Início (Home) no controle para ver. Segure OK (ou Menu) em um app para mover, trocar ou remover."
-    HomeApp.STYLED -> "Aperte Início (Home) no controle para ver. Segure OK em um app para mover ou remover, e use a Biblioteca de Apps para adicionar outros. Segure OK em Configurações para mais opções."
+    HomeApp.STYLED -> "Aperte Início (Home) no controle para ver. Segure OK em Configurações na TV para alternar entre Liquid Glass, Vidro e Padrão a qualquer hora."
     HomeApp.PROJECTIVY -> "Aperte Início (Home) no controle para ver. Personalize nas configurações do próprio Projectivy."
 }
 

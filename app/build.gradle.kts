@@ -14,8 +14,8 @@ android {
         applicationId = "com.tidytv.liquidglass"
         minSdk = 26
         targetSdk = 36
-        versionCode = 20
-        versionName = "2.0.0"
+        versionCode = 21
+        versionName = "2.1.0"
     }
 
     // Release signing comes from keys/signing.properties, a git-ignored folder in the repo.
@@ -73,7 +73,21 @@ val copyThemes by tasks.registering(Copy::class) {
     }
     into(layout.buildDirectory.dir("generated/lists/themes"))
 }
-tasks.named("preBuild") { dependsOn(copyLists, copyThemes) }
+// Build and bundle our upgraded Liquid Glass TV launcher (:tvhome) directly into app assets.
+val bundleTvHome by tasks.registering(Copy::class) {
+    dependsOn(":tvhome:assembleRelease")
+    from(project(":tvhome").layout.buildDirectory.file("outputs/apk/release/tvhome-release.apk"))
+    into(layout.buildDirectory.dir("generated/lists/launcher"))
+    rename { "cleanyourtv-home.apk" }
+}
+// Build and bundle the physical TV remote voice helper (:tvvoice) directly into app assets.
+val bundleTvVoice by tasks.registering(Copy::class) {
+    dependsOn(":tvvoice:assembleRelease")
+    from(project(":tvvoice").layout.buildDirectory.file("outputs/apk/release/tvvoice-release.apk"))
+    into(layout.buildDirectory.dir("generated/lists/voice"))
+    rename { "tidytv-voice.apk" }
+}
+tasks.named("preBuild") { dependsOn(copyLists, copyThemes, bundleTvHome, bundleTvVoice) }
 
 dependencies {
     implementation(project(":adb"))

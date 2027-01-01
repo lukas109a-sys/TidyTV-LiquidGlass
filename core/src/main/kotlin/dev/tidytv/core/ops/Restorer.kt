@@ -54,12 +54,15 @@ class Restorer(
             stillOff += reinstall(records, onEnabled = { enabled += it; onEnabled(it) })
             if (stillOff.isNotEmpty()) return RestoreOutcome.Partial(enabled, stillOff)
 
-            for ((key, before) in records.changedSettings()) {
+            val savedSettings = records.changedSettings()
+            for ((key, before) in savedSettings) {
                 val (ns, name) = key.split('/', limit = 2)
-                val cmd = if (before == null || before == "null") Settings.delete(ns, name) else Settings.put(ns, name, before)
+                val cmd = if (before.isNullOrBlank() || before == "null") Settings.delete(ns, name) else Settings.put(ns, name, before)
                 tv.run(cmd)
                 log.append(ActionRecord(clock(), Op.SETTING, key, Phase.DONE, detail = "restored"))
             }
+
+            restoreVoiceHelper(records, savedSettings)
 
             val homeRestored = restoreHome(records)
             tv.run(Commands.CLEAR_MIRROR)
@@ -148,6 +151,23 @@ class Restorer(
             }
         }
         return missing
+    }
+
+    private suspend fun restoreVoiceHelper(records: List<ActionRecord>, savedSettings: Map<String, String?>) {
+        if (!records.launcherInstalledByUs(TvVoiceBridge.PKG)) return
+        if (sdk() >= 29) {
+            tv.run(TvVoiceBridge.removeAssistantRole(TvVoiceBridge.PKG))
+            val prevAssistantPkg = savedSettings["secure/assistant"]
+                ?.substringBefore('/')
+                ?.takeIf { it.isNotBlank() && it != TvVoiceBridge.PKG && it != "null" }
+            if (prevAssistantPkg != null) {
+                tv.run(TvVoiceBridge.addAssistantRole(prevAssistantPkg))
+            }
+        }
+        log.append(ActionRecord(clock(), Op.UNINSTALL, TvVoiceBridge.PKG, Phase.INTENT))
+        val out = tv.run(Commands.uninstall(TvVoiceBridge.PKG))
+        val phase = if (out.contains("Success")) Phase.DONE else Phase.FAILED
+        log.append(ActionRecord(clock(), Op.UNINSTALL, TvVoiceBridge.PKG, phase, detail = out.take(200)))
     }
 
     private suspend fun restoreHome(records: List<ActionRecord>): Boolean {

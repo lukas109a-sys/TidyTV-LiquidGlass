@@ -94,6 +94,8 @@ class FakeTv(
     var strictPriority = false
     /** The HOME role holder (`cmd role add-role-holder`); with [strictPriority] it has no effect on [home]. */
     var homeRole: String? = null
+    /** The ASSISTANT role holder (`cmd role add-role-holder ... android.app.role.ASSISTANT`). */
+    var assistantRole: String? = null
     /** The app on screen: set by `am start`, and by KEYCODE_HOME to wherever [home] points. */
     var focused: String? = null
     /** Home presses, to check the verification really pressed Home. */
@@ -310,6 +312,15 @@ class FakeTv(
                 }
             }
             c == Commands.REMOVE_TMP -> { files.remove(Commands.APK_TMP); "" }
+            c == dev.tidytv.core.ops.TvVoiceBridge.INSTALL_TMP -> {
+                if (dev.tidytv.core.ops.TvVoiceBridge.APK_TMP !in files) "Error: Unable to open file: ${dev.tidytv.core.ops.TvVoiceBridge.APK_TMP}\n"
+                else {
+                    if (installAnswer.startsWith("Success")) installed += dev.tidytv.core.ops.TvVoiceBridge.PKG
+                    "Performing Streamed Install\n$installAnswer\n"
+                }
+            }
+            c == dev.tidytv.core.ops.TvVoiceBridge.REMOVE_TMP -> { files.remove(dev.tidytv.core.ops.TvVoiceBridge.APK_TMP); "" }
+            c.startsWith("cmd appops ") -> ""
 
             c == Commands.RESOLVE_HOME -> home()?.let { "priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=true\n$it\n" }
                 ?: "No activity found\n"
@@ -327,8 +338,18 @@ class FakeTv(
             }
             c.startsWith("cmd role add-role-holder") -> {
                 val p = args.last()
-                homeRole = p
-                if (!strictPriority) homeClaimants.keys.firstOrNull { pkgOf(it) == p && enabled(p) }?.let { preferredHome = it }
+                if (c.contains("android.app.role.ASSISTANT")) {
+                    assistantRole = p
+                } else {
+                    homeRole = p
+                    if (!strictPriority) homeClaimants.keys.firstOrNull { pkgOf(it) == p && enabled(p) }?.let { preferredHome = it }
+                }
+                ""
+            }
+            c.startsWith("cmd role remove-role-holder") -> {
+                val p = args.last()
+                if (c.contains("android.app.role.ASSISTANT") && assistantRole == p) assistantRole = null
+                else if (homeRole == p) homeRole = null
                 ""
             }
             c.startsWith("am start -W -n ") -> {
