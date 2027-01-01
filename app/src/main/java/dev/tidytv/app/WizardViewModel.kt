@@ -870,28 +870,129 @@ class WizardViewModel(
         }
     }
 
-    fun launchLinuxDesktop(legacyDrawing: Boolean = false) {
+    fun installUltraLightDesktop() {
         val lg = log ?: return
         if (_ui.value.linuxDesktop.busy) return
         _ui.update {
             it.copy(
                 linuxDesktop = it.linuxDesktop.copy(
                     busy = true,
-                    progress = if (legacyDrawing) "Abrindo Linux Desktop em modo compatível…" else "Abrindo Linux Desktop (XFCE4) na TV…",
+                    progress = "Ativando Modo Ultra-Leve (Openbox + 720p)…",
                     message = null,
                 ),
             )
         }
         viewModelScope.launch {
-            val outcome = withShell { s -> dev.tidytv.core.ops.LinuxDesktop(s, lg).launchDesktop(legacyDrawing) }
-                ?: dev.tidytv.core.ops.LinuxDesktopOutcome.Disconnected
-            trace.line("linux desktop launch (legacy=$legacyDrawing): $outcome")
+            val outcome = withShell { s ->
+                dev.tidytv.core.ops.LinuxDesktop(s, lg).installUltraLightUpgrade { step ->
+                    _ui.update { it.copy(linuxDesktop = it.linuxDesktop.copy(progress = step)) }
+                }
+            } ?: dev.tidytv.core.ops.LinuxDesktopOutcome.Disconnected
+            trace.line("linux desktop ultralight upgrade: $outcome")
             val (nextState, msg) = when (outcome) {
-                is dev.tidytv.core.ops.LinuxDesktopOutcome.Launched -> outcome.state to RestoreUi.Finished(
-                    "Linux Desktop aberto na TV! Use seu mouse e teclado USB ou Bluetooth.",
+                is dev.tidytv.core.ops.LinuxDesktopOutcome.InstallerStarted -> outcome.state to RestoreUi.Finished(
+                    "Atualização Ultra-Leve iniciada na TV! Leva cerca de 20 segundos; ao terminar, o Desktop Openbox em 720p abre sozinho.",
                     ok = true,
                 )
                 is dev.tidytv.core.ops.LinuxDesktopOutcome.Failed -> _ui.value.linuxDesktop.state to RestoreUi.Finished(outcome.reason, ok = false)
+                else -> _ui.value.linuxDesktop.state to RestoreUi.Finished("A TV parou de responder. Tente novamente.", ok = false)
+            }
+            _ui.update {
+                it.copy(
+                    linuxDesktop = it.linuxDesktop.copy(
+                        loading = false,
+                        busy = false,
+                        progress = null,
+                        state = nextState,
+                        message = msg,
+                    ),
+                )
+            }
+        }
+    }
+
+    fun launchLinuxDesktop(
+        profile: dev.tidytv.core.ops.DesktopProfile = dev.tidytv.core.ops.DesktopProfile.ULTRA_LIGHT,
+        focusMode: Boolean = true,
+        legacyDrawing: Boolean = false,
+    ) {
+        val lg = log ?: return
+        if (_ui.value.linuxDesktop.busy) return
+        val label = when {
+            legacyDrawing -> "Abrindo Desktop em modo compatível (720p)…"
+            profile == dev.tidytv.core.ops.DesktopProfile.ULTRA_LIGHT -> "Pausando apps da TV e abrindo Modo Ultra-Leve (720p)…"
+            else -> "Pausando apps da TV e abrindo XFCE Otimizado (720p)…"
+        }
+        _ui.update {
+            it.copy(
+                linuxDesktop = it.linuxDesktop.copy(
+                    busy = true,
+                    progress = label,
+                    message = null,
+                ),
+            )
+        }
+        viewModelScope.launch {
+            val outcome = withShell { s ->
+                dev.tidytv.core.ops.LinuxDesktop(s, lg).launchDesktop(
+                    profile = profile,
+                    focusMode = focusMode,
+                    legacyDrawing = legacyDrawing,
+                )
+            } ?: dev.tidytv.core.ops.LinuxDesktopOutcome.Disconnected
+            trace.line("linux desktop launch (profile=$profile, focus=$focusMode, legacy=$legacyDrawing): $outcome")
+            val (nextState, msg) = when (outcome) {
+                is dev.tidytv.core.ops.LinuxDesktopOutcome.Launched -> {
+                    val boostNote = outcome.boost?.let { b ->
+                        val parts = buildList {
+                            if (b.stoppedApps > 0) add("${b.stoppedApps} apps pausados")
+                            if (b.freedMb > 0) add("+${b.freedMb} MB de RAM liberados")
+                        }
+                        if (parts.isNotEmpty()) " (${parts.joinToString(", ")})" else ""
+                    }.orEmpty()
+                    outcome.state to RestoreUi.Finished(
+                        "Linux Desktop aberto em 720p na TV$boostNote! Use seu mouse e teclado.",
+                        ok = true,
+                    )
+                }
+                is dev.tidytv.core.ops.LinuxDesktopOutcome.Failed -> _ui.value.linuxDesktop.state to RestoreUi.Finished(outcome.reason, ok = false)
+                else -> _ui.value.linuxDesktop.state to RestoreUi.Finished("A TV não respondeu. Tente novamente.", ok = false)
+            }
+            _ui.update {
+                it.copy(
+                    linuxDesktop = it.linuxDesktop.copy(
+                        loading = false,
+                        busy = false,
+                        progress = null,
+                        state = nextState,
+                        message = msg,
+                    ),
+                )
+            }
+        }
+    }
+
+    fun exitLinuxDesktop() {
+        val lg = log ?: return
+        if (_ui.value.linuxDesktop.busy) return
+        _ui.update {
+            it.copy(
+                linuxDesktop = it.linuxDesktop.copy(
+                    busy = true,
+                    progress = "Encerrando Linux Desktop e devolvendo RAM para a TV…",
+                    message = null,
+                ),
+            )
+        }
+        viewModelScope.launch {
+            val outcome = withShell { s -> dev.tidytv.core.ops.LinuxDesktop(s, lg).exitPcMode() }
+                ?: dev.tidytv.core.ops.LinuxDesktopOutcome.Disconnected
+            trace.line("linux desktop exit: $outcome")
+            val (nextState, msg) = when (outcome) {
+                is dev.tidytv.core.ops.LinuxDesktopOutcome.Exited -> outcome.state to RestoreUi.Finished(
+                    "Modo PC encerrado! Memória RAM e animações da TV restauradas.",
+                    ok = true,
+                )
                 else -> _ui.value.linuxDesktop.state to RestoreUi.Finished("A TV não respondeu. Tente novamente.", ok = false)
             }
             _ui.update {

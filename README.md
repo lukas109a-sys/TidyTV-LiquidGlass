@@ -2,35 +2,33 @@
 
 Customização em **Português (PT-BR)** do aplicativo oficial de código aberto [**TidyTV**](https://github.com/jolan94/tidytv) (`v0.13.0`, licença MIT), mantendo todas as funcionalidades reais — conexão ADB sem fio com pareamento, mais de 500 listas testadas de limpeza, controle remoto com touchpad e captura de tela, envio de arquivos, bloqueio de anúncios via DNS privado, diagnóstico e restauração segura.
 
-## Download direto (v2.2.0)
+## Download direto (v2.3.0)
 
-- **[Baixar TidyTV-PTBR-LiquidGlass-v2.2.0.apk](https://github.com/lukas109a-sys/TidyTV-LiquidGlass/releases/download/v2.2.0/TidyTV-PTBR-LiquidGlass-v2.2.0.apk)**
-- Página da Release: [v2.2.0](https://github.com/lukas109a-sys/TidyTV-LiquidGlass/releases/tag/v2.2.0)
+- **[Baixar TidyTV-PTBR-LiquidGlass-v2.3.0.apk](https://github.com/lukas109a-sys/TidyTV-LiquidGlass/releases/download/v2.3.0/TidyTV-PTBR-LiquidGlass-v2.3.0.apk)**
+- Página da Release: [v2.3.0](https://github.com/lukas109a-sys/TidyTV-LiquidGlass/releases/tag/v2.3.0)
 
-> **Atualizando da v2.1.0:** basta instalar o APK por cima (`com.tidytv.liquidglass`). O novo card **Linux Desktop** já aparece direto na central **Minha TV**.
+> **Atualizando da v2.2.0:** instale por cima, abra **Linux Desktop** e toque em **Ativar Modo Ultra-Leve (Openbox + 720p, ~20s)** — não precisa reinstalar o Termux!
 
 ## O que foi adicionado nesta edição
 
-1. **Linux Desktop real (PC na TV) — XFCE4 + Termux:X11 + Firefox + Loja de Apps Linux**
-   - Novo card **Linux Desktop** na tela **Minha TV**: detecta automaticamente a arquitetura da TV (`arm64-v8a` / `armeabi-v7a`), espaço livre e RAM.
-   - Baixa e instala em 1 toque os APKs oficiais do **Termux** + **Termux:X11**, corrige automaticamente o **Phantom Process Killer** do Android 12+ via ADB (evita que o Linux feche sozinho), e dispara o instalador gráfico do **XFCE4 + Firefox + áudio na TV**.
-   - Suporte total a **mouse e teclado USB ou Bluetooth**, barra de tarefas, menu Iniciar, janelas redimensionáveis e **Loja de Apps Linux** no desktop para instalar **GIMP, VLC, VS Code, Audacity e Debian + LibreOffice** em 1 tecla.
-   - Inclui modo compatível (`-legacy-drawing`) e desinstalação limpa em 1 toque.
+1. **Linux Desktop Ultra-Leve + Modo Foco Total na TV Box (v2.3.0)**
+   - **Modo Foco Total (trava/congela o resto da TV enquanto usa o PC):** fecha apps pesados em segundo plano (YouTube, Netflix, Play Store, Assistente, Chromecast, launcher), pausa animações do Android e dedica a RAM livre ao PC.
+   - **Modo Ultra-Leve (Openbox + barra Tint2 + PCManFM):** consome apenas **~60 MB de RAM** (contra ~300 MB do XFCE), em **1280×720 HD** esticado em tela cheia (2× a 9× menos pixels para a TV Box desenhar).
+   - **Dieta automática de RAM no Firefox** + **navegador super leve Falkon** + compositor/sombras do XFCE desativados.
+   - Botão **Sair do Modo PC e liberar TV** para encerrar tudo e devolver 100% da RAM para a TV na hora.
 
 2. **Launcher Liquid Glass estilo iPhone (iOS 26 / tvOS 26) — compilada no módulo `:tvhome`**
-   - Blocos de aplicativos em **vidro cristalino translúcido** deixando o papel de parede atravessar cada card, com **bordas especulares diagonais**, brilho superior de lente e **dock flutuante em vidro líquido**.
-   - **Opção nativa `Liquid Glass` direto na TV**: segure OK em **Configurações → Configurações do launcher → Estilo visual** para alternar entre **`Liquid Glass`**, **`Vidro`** e **`Padrão`** a qualquer momento.
+   - Blocos de aplicativos em **vidro cristalino translúcido**, bordas especulares diagonais, dock flutuante em vidro líquido e seletor nativo **`Liquid Glass | Vidro | Padrão`** nas configurações da TV.
 
 3. **Botão de voz do controle físico da TV → SmartTube (fallback YouTube) — módulo `:tvvoice`**
-   - Novo card **Botão de voz** no menu principal (**Minha TV**): em 1 toque instala e ativa o módulo leve `TidyTV Voz` (`com.tidytv.voice`) na TV via Wi-Fi.
-   - Mantém o reconhecimento de voz em português do Google intacto e redireciona o botão de voz / Google Assistente (4 bolinhas) direto para o **SmartTube** (ou **YouTube** caso o SmartTube não esteja instalado).
+   - Novo card **Botão de voz** na central **Minha TV**: ativa em 1 toque o redirecionamento do botão de voz do controle remoto direto para o **SmartTube** (fallback YouTube).
 
 4. **Base oficial real do TidyTV (`jolan94/tidytv` v0.13.0) 100% em Português (PT-BR)**
    - Interface original completa com mascotes, fonte Nunito, Kadb com pareamento wireless, Conscrypt, mais de **500 listas de debloat** e backup automático reversível.
 
 ## Como instalar e conectar na Smart TV (sem PC)
 
-1. Baixe e instale `TidyTV-PTBR-LiquidGlass-v2.2.0.apk` no seu celular Android (Android 8.0 ou superior).
+1. Baixe e instale `TidyTV-PTBR-LiquidGlass-v2.3.0.apk` no seu celular Android (Android 8.0 ou superior).
 2. Na Smart TV Android TV / Google TV, ative as **Opções do desenvolvedor**:
    - **Configurações → Sistema → Sobre** → toque 7 vezes em **Número da versão / Build**.
 3. Em **Opções do desenvolvedor**, ative a **Depuração USB** e a **Depuração de rede** (ou **Depuração sem fio**).

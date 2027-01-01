@@ -1,5 +1,21 @@
 package dev.tidytv.core.ops
 
+enum class DesktopProfile {
+    /** Openbox + Tint2 taskbar + PCManFM at 1280x720 (~60 MB RAM, ideal for 2 GB TV boxes). */
+    ULTRA_LIGHT,
+    /** XFCE4 at 1280x720 with software compositor/shadows disabled. */
+    XFCE_OPTIMIZED,
+}
+
+data class FocusBoostResult(
+    val ramBeforeMb: Int?,
+    val ramAfterMb: Int?,
+    val stoppedApps: Int,
+) {
+    val freedMb: Int
+        get() = if (ramBeforeMb != null && ramAfterMb != null) (ramAfterMb - ramBeforeMb).coerceAtLeast(0) else 0
+}
+
 data class LinuxDesktopState(
     val abi: String,
     val freeStorageMb: Int?,
@@ -9,10 +25,11 @@ data class LinuxDesktopState(
     val x11Installed: Boolean,
     val bootstrapReady: Boolean,
     val desktopInstalled: Boolean,
-    val desktopRunning: Boolean,
+    val ultraLightInstalled: Boolean = false,
+    val desktopRunning: Boolean = false,
 ) {
     val lowStorage: Boolean get() = freeStorageMb != null && freeStorageMb < MIN_RECOMMENDED_MB
-    val readyToLaunch: Boolean get() = termuxInstalled && x11Installed && desktopInstalled
+    val readyToLaunch: Boolean get() = termuxInstalled && x11Installed && (desktopInstalled || ultraLightInstalled)
 
     companion object {
         const val MIN_RECOMMENDED_MB = 2048
@@ -20,20 +37,21 @@ data class LinuxDesktopState(
 }
 
 sealed interface LinuxDesktopOutcome {
-    /** APKs installed, TV optimized, and interactive XFCE installer launched visibly on the TV. */
+    /** APKs installed, TV optimized, and interactive installer launched visibly on the TV. */
     data class InstallerStarted(val state: LinuxDesktopState) : LinuxDesktopOutcome
-    data class Launched(val state: LinuxDesktopState) : LinuxDesktopOutcome
+    data class Launched(val state: LinuxDesktopState, val boost: FocusBoostResult? = null) : LinuxDesktopOutcome
+    data class Exited(val state: LinuxDesktopState) : LinuxDesktopOutcome
     data class Uninstalled(val state: LinuxDesktopState) : LinuxDesktopOutcome
     data class Failed(val reason: String) : LinuxDesktopOutcome
     data object Disconnected : LinuxDesktopOutcome
 }
 
 /**
- * Installs and manages a real native Linux Desktop (Termux + Termux:X11 + XFCE4 + Firefox +
- * optional Debian/LibreOffice via proot-distro) on Android TV / Google TV over ADB.
+ * Installs and manages a native Linux Desktop (Termux + Termux:X11 + Ultra-Light Openbox/Tint2 or
+ * optimized XFCE4 + RAM-diet Firefox) on Android TV / TV Boxes over ADB.
  *
- * Uses official GitHub debug builds of Termux so `run-as com.termux` works over ADB without root,
- * eliminating the need to type commands on a TV remote.
+ * Includes "PC Focus Mode" which suspends/force-stops heavy background TV apps and switches
+ * Termux:X11 to crisp 1280x720 HD so low-RAM TV boxes stay smooth and responsive.
  */
 class LinuxDesktop(
     private val tv: TvShell,
@@ -44,17 +62,14 @@ class LinuxDesktop(
     suspend fun read(): LinuxDesktopState {
         val abi = tv.run("getprop ro.product.cpu.abi").trim().ifEmpty { "arm64-v8a" }
         val sdk = tv.run("getprop ro.build.version.sdk").trim().toIntOrNull() ?: 0
-        val freeStorageMb = runCatching {
-            Parse.dfAvailableKb(tv.run(Commands.DF_DATA))?.let { (it / 1024).toInt() }
-        }.getOrNull()
-        val freeRamMb = runCatching {
-            Parse.memAvailableKb(tv.run(Commands.MEMINFO))?.let { (it / 1024).toInt() }
-        }.getOrNull()
+        val freeStorageMb = readFreeStorageMb()
+        val freeRamMb = readFreeRamMb()
 
         val termuxInstalled = TERMUX_PKG in Parse.packages(tv.run(Commands.isInstalled(TERMUX_PKG)))
         val x11Installed = X11_PKG in Parse.packages(tv.run(Commands.isInstalled(X11_PKG)))
         val bootstrapReady = if (termuxInstalled) checkTermuxFile("-x $TERMUX_BASH") else false
         val desktopInstalled = if (bootstrapReady) checkTermuxFile("-f $READY_MARKER") else false
+        val ultraLightInstalled = if (bootstrapReady) checkTermuxFile("-x $OPENBOX_BIN") else false
         val desktopRunning = if (termuxInstalled) {
             tv.run("pidof termux-x11 2>/dev/null || true").trim().isNotEmpty()
         } else {
@@ -70,8 +85,61 @@ class LinuxDesktop(
             x11Installed = x11Installed,
             bootstrapReady = bootstrapReady,
             desktopInstalled = desktopInstalled,
+            ultraLightInstalled = ultraLightInstalled,
             desktopRunning = desktopRunning,
         )
+    }
+
+    /**
+     * Frees maximum RAM on the TV Box right before entering Linux Desktop:
+     * kills cached processes, force-stops heavy streaming/launcher/assistant apps, raises LMK
+     * background eviction pressure, and disables Android transition animations.
+     * Never stops SystemUI, Settings, Bluetooth/Input, Termux, or Termux:X11.
+     */
+    suspend fun activatePcFocusMode(): FocusBoostResult {
+        val beforeRam = readFreeRamMb()
+        val installed = Parse.packages(tv.run(Commands.LIST_ENABLED))
+        runCatching { tv.run("am kill-all") }
+
+        var stopped = 0
+        for (pkg in HEAVY_TV_APPS) {
+            if (pkg in installed) {
+                runCatching { tv.run("am force-stop $pkg") }
+                stopped++
+            }
+        }
+
+        runCatching { tv.run("cmd activity memory-factor CRITICAL") }
+        runCatching { tv.run("dumpsys deviceidle whitelist +$TERMUX_PKG") }
+        runCatching { tv.run("dumpsys deviceidle whitelist +$X11_PKG") }
+        runCatching { tv.run("cmd appops set $TERMUX_PKG RUN_ANY_IN_BACKGROUND allow") }
+        runCatching { tv.run("cmd appops set $X11_PKG RUN_ANY_IN_BACKGROUND allow") }
+
+        // Pause Android window animations while PC mode is active (restored on exitPcMode).
+        for (scale in ANIMATION_SCALES) {
+            recordAndPutSetting("global", scale, "0")
+        }
+
+        sleep(400)
+        val afterRam = readFreeRamMb()
+        return FocusBoostResult(ramBeforeMb = beforeRam, ramAfterMb = afterRam, stoppedApps = stopped)
+    }
+
+    /**
+     * Stops the Linux desktop processes to release 100% of their RAM back to the TV Box,
+     * restores Android memory pressure & animations, and returns to the TV Home screen.
+     */
+    suspend fun exitPcMode(): LinuxDesktopOutcome = try {
+        runCatching { tv.run("am force-stop $X11_PKG") }
+        runCatching { tv.run("am force-stop $TERMUX_PKG") }
+        runCatching { tv.run("cmd activity memory-factor RESET") }
+        for (scale in ANIMATION_SCALES) {
+            runCatching { tv.run(Settings.put("global", scale, "1.0")) }
+        }
+        runCatching { tv.run(Commands.KEY_HOME) }
+        LinuxDesktopOutcome.Exited(read())
+    } catch (e: TvConnectionLost) {
+        LinuxDesktopOutcome.Disconnected
     }
 
     suspend fun installAndSetup(
@@ -100,7 +168,7 @@ class LinuxDesktop(
         }
 
         // 3. Optimize Android TV for Linux desktop (Android 12+ Phantom Process Killer, Doze, Freeform)
-        onProgress("Otimizando a TV para rodar Linux sem travar…")
+        onProgress("Otimizando a TV Box para rodar Linux sem travar…")
         applyTvOptimizations(initial.sdk)
 
         // 4. Launch Termux once so it unpacks its built-in Linux bootstrap automatically
@@ -122,13 +190,9 @@ class LinuxDesktop(
             }
         }
 
-        // 5. Write termux.properties + automated XFCE4 PT-BR installer + launcher scripts via run-as
-        onProgress("Gravando instalador automático do Linux XFCE na TV…")
-        val propsOk = writeTermuxFile("$TERMUX_HOME/.termux/termux.properties", TERMUX_PROPERTIES, executable = false)
-        val startOk = writeTermuxFile("$TERMUX_HOME/start-desktop.sh", START_DESKTOP_SCRIPT, executable = true)
-        val storeOk = writeTermuxFile("$TERMUX_HOME/loja-linux.sh", LINUX_STORE_SCRIPT, executable = true)
-        val installOk = writeTermuxFile("$TERMUX_HOME/install-desktop.sh", INSTALL_DESKTOP_SCRIPT, executable = true)
-        if (!propsOk || !startOk || !storeOk || !installOk) {
+        // 5. Write termux.properties + Ultra-Light Openbox/Tint2 + optimized XFCE scripts
+        onProgress("Gravando instalador Ultra-Leve (720p + Openbox + XFCE) na TV…")
+        if (!writeAllScripts()) {
             return LinuxDesktopOutcome.Failed(
                 "Não foi possível gravar os scripts dentro do Termux. Se você tinha um Termux antigo da Play Store/F-Droid instalado, remova-o primeiro e tente novamente.",
             )
@@ -140,8 +204,8 @@ class LinuxDesktop(
         tv.run("am start -n $TERMUX_ACTIVITY")
         sleep(1_500)
 
-        // 6. Start the visible XFCE4 + Firefox installer right on the TV screen
-        onProgress("Iniciando instalação do XFCE + Firefox na tela da TV…")
+        // 6. Start the visible installer right on the TV screen
+        onProgress("Iniciando instalação do Desktop Linux Ultra-Leve na TV…")
         runInTermux("$TERMUX_HOME/install-desktop.sh", background = false)
 
         LinuxDesktopOutcome.InstallerStarted(read())
@@ -149,23 +213,70 @@ class LinuxDesktop(
         LinuxDesktopOutcome.Disconnected
     }
 
-    suspend fun launchDesktop(legacyDrawing: Boolean = false): LinuxDesktopOutcome = try {
+    /**
+     * Fast ~20-second upgrade for TVs that already installed v2.2.0:
+     * adds Openbox + Tint2 + PCManFM (~12 MB), applies Firefox RAM diet, turns off XFCE compositor,
+     * configures 720p HD resolution, and launches Ultra-Light PC mode immediately.
+     */
+    suspend fun installUltraLightUpgrade(onProgress: (String) -> Unit = {}): LinuxDesktopOutcome = try {
+        val state = read()
+        if (!state.termuxInstalled || !state.x11Installed || !state.bootstrapReady) {
+            return LinuxDesktopOutcome.Failed("Instale o Linux Desktop primeiro usando o botão principal.")
+        }
+        onProgress("Ativando Modo Foco Total na TV Box…")
+        activatePcFocusMode()
+
+        onProgress("Gravando configuração Ultra-Leve (Openbox + 720p + dieta de RAM)…")
+        if (!writeAllScripts()) {
+            return LinuxDesktopOutcome.Failed("Não foi possível atualizar os scripts no Termux.")
+        }
+
+        tv.run("am force-stop $TERMUX_PKG")
+        sleep(600)
+        tv.run("am start -n $TERMUX_ACTIVITY")
+        sleep(1_200)
+
+        onProgress("Instalando Openbox + barra de tarefas leve na TV (~20 segundos)…")
+        runInTermux("$TERMUX_HOME/install-ultralight.sh", background = false)
+        LinuxDesktopOutcome.InstallerStarted(read())
+    } catch (e: TvConnectionLost) {
+        LinuxDesktopOutcome.Disconnected
+    }
+
+    suspend fun launchDesktop(
+        profile: DesktopProfile = DesktopProfile.ULTRA_LIGHT,
+        focusMode: Boolean = true,
+        legacyDrawing: Boolean = false,
+    ): LinuxDesktopOutcome = try {
         val state = read()
         if (!state.termuxInstalled || !state.x11Installed) {
             return LinuxDesktopOutcome.Failed("Instale o Linux Desktop primeiro antes de abrir.")
         }
-        // Refresh start script in case we updated it
-        writeTermuxFile("$TERMUX_HOME/start-desktop.sh", START_DESKTOP_SCRIPT, executable = true)
-        val args = if (legacyDrawing) "$TERMUX_HOME/start-desktop.sh,--legacy" else "$TERMUX_HOME/start-desktop.sh"
+
+        val boost = if (focusMode) activatePcFocusMode() else null
+
+        // Always refresh start & config scripts so latest 720p/compositor/Firefox-diet tweaks apply
+        writeAllScripts()
+
+        val args = buildList {
+            add("$TERMUX_HOME/start-desktop.sh")
+            if (profile == DesktopProfile.ULTRA_LIGHT) add("--ultralight") else add("--xfce")
+            if (legacyDrawing) add("--legacy")
+        }.joinToString(",")
+
         runInTermux(args, background = true)
         sleep(1_500)
         tv.run("am start --user 0 -n $X11_ACTIVITY")
-        LinuxDesktopOutcome.Launched(read())
+        LinuxDesktopOutcome.Launched(read(), boost = boost)
     } catch (e: TvConnectionLost) {
         LinuxDesktopOutcome.Disconnected
     }
 
     suspend fun uninstall(): LinuxDesktopOutcome = try {
+        runCatching { tv.run("cmd activity memory-factor RESET") }
+        for (scale in ANIMATION_SCALES) {
+            runCatching { tv.run(Settings.put("global", scale, "1.0")) }
+        }
         for (pkg in listOf(X11_PKG, TERMUX_PKG)) {
             if (pkg in Parse.packages(tv.run(Commands.isInstalled(pkg)))) {
                 log.append(ActionRecord(clock(), Op.UNINSTALL, pkg, Phase.INTENT))
@@ -179,6 +290,29 @@ class LinuxDesktop(
         LinuxDesktopOutcome.Disconnected
     }
 
+    private suspend fun writeAllScripts(): Boolean {
+        val writes = listOf(
+            Triple("$TERMUX_HOME/.termux/termux.properties", TERMUX_PROPERTIES, false),
+            Triple("$TERMUX_HOME/.config/openbox/menu.xml", OPENBOX_MENU_XML, false),
+            Triple("$TERMUX_HOME/.config/openbox/autostart", OPENBOX_AUTOSTART, true),
+            Triple("$TERMUX_HOME/.config/tint2/tint2rc", TINT2_CONFIG, false),
+            Triple("$TERMUX_HOME/apply-firefox-diet.sh", FIREFOX_DIET_SCRIPT, true),
+            Triple("$TERMUX_HOME/start-desktop.sh", START_DESKTOP_SCRIPT, true),
+            Triple("$TERMUX_HOME/loja-linux.sh", LINUX_STORE_SCRIPT, true),
+            Triple("$TERMUX_HOME/install-ultralight.sh", INSTALL_ULTRALIGHT_SCRIPT, true),
+            Triple("$TERMUX_HOME/install-desktop.sh", INSTALL_DESKTOP_SCRIPT, true),
+        )
+        return writes.all { (path, content, exec) -> writeTermuxFile(path, content, exec) }
+    }
+
+    private suspend fun readFreeStorageMb(): Int? = runCatching {
+        Parse.dfAvailableKb(tv.run(Commands.DF_DATA))?.let { (it / 1024).toInt() }
+    }.getOrNull()
+
+    private suspend fun readFreeRamMb(): Int? = runCatching {
+        Parse.memAvailableKb(tv.run(Commands.MEMINFO))?.let { (it / 1024).toInt() }
+    }.getOrNull()
+
     private suspend fun applyTvOptimizations(sdk: Int) {
         // Android 12+ kills Termux/Linux child processes (signal 9) unless phantom process monitor is relaxed.
         if (sdk >= 31) {
@@ -186,15 +320,14 @@ class LinuxDesktop(
             runCatching { tv.run("device_config set_sync_disabled_for_tests persistent") }
             runCatching { tv.run("device_config put activity_manager max_phantom_processes 2147483647") }
         }
-        // Enable freeform multi-window flags best-effort.
         recordAndPutSetting("global", "enable_freeform_support", "1")
         recordAndPutSetting("global", "force_resizable_activities", "1")
 
-        // Keep Termux & Termux:X11 from being throttled in background while the desktop window is active.
         runCatching { tv.run("dumpsys deviceidle whitelist +$TERMUX_PKG") }
         runCatching { tv.run("dumpsys deviceidle whitelist +$X11_PKG") }
         runCatching { tv.run("cmd appops set $TERMUX_PKG RUN_IN_BACKGROUND allow") }
         runCatching { tv.run("cmd appops set $TERMUX_PKG RUN_ANY_IN_BACKGROUND allow") }
+        runCatching { tv.run("cmd appops set $X11_PKG RUN_ANY_IN_BACKGROUND allow") }
         runCatching { tv.run("pm grant $X11_PKG android.permission.WRITE_SECURE_SETTINGS") }
     }
 
@@ -261,7 +394,6 @@ class LinuxDesktop(
             "--ez com.termux.RUN_COMMAND_BACKGROUND $bg"
         val out = tv.run(cmd)
         if (VoiceSearchRouting.isLaunchError(out)) {
-            // Fallback: open Termux foreground and type the script command directly
             val shellLine = scriptAndArgs.replace(',', ' ')
             tv.run("am start -n $TERMUX_ACTIVITY")
             sleep(1_000)
@@ -278,6 +410,7 @@ class LinuxDesktop(
         const val X11_ACTIVITY = "$X11_PKG/$X11_PKG.MainActivity"
         const val TERMUX_HOME = "/data/data/com.termux/files/home"
         const val TERMUX_BASH = "/data/data/com.termux/files/usr/bin/bash"
+        const val OPENBOX_BIN = "/data/data/com.termux/files/usr/bin/openbox"
         const val READY_MARKER = "$TERMUX_HOME/.tidytv-desktop-ready"
         const val TERMUX_APK_TMP = "/data/local/tmp/tidytv-termux.apk"
         const val X11_APK_TMP = "/data/local/tmp/tidytv-x11.apk"
@@ -285,6 +418,37 @@ class LinuxDesktop(
         const val TERMUX_VERSION = "v0.118.3"
         const val TERMUX_X11_URL =
             "https://github.com/termux/termux-x11/releases/download/nightly/termux-x11-default-release.apk"
+
+        private val ANIMATION_SCALES = listOf(
+            "window_animation_scale",
+            "transition_animation_scale",
+            "animator_duration_scale",
+        )
+
+        /** Heavy non-system TV apps safely force-stopped while PC Focus Mode is active. */
+        val HEAVY_TV_APPS = listOf(
+            "com.google.android.apps.tv.launcherx",
+            "com.google.android.tvlauncher",
+            "com.gathin.tvhome",
+            "com.android.vending",
+            "com.google.android.katniss",
+            "com.google.android.apps.mediashell",
+            "com.google.android.youtube.tv",
+            "com.google.android.youtube.tvmusic",
+            "org.smarttube.stable",
+            "org.smarttube.beta",
+            "com.teamsmart.videomanager.tv",
+            "com.netflix.ninja",
+            "com.amazon.amazonvideo.livingroom",
+            "com.disney.disneyplus",
+            "com.globo.globotv",
+            "com.hbo.hbonow",
+            "com.wbd.stream",
+            "com.spotify.tv.android",
+            "com.google.android.videos",
+            "com.google.android.play.games",
+            "com.google.android.tvrecommendations",
+        )
 
         fun termuxUrlForAbi(abi: String): String {
             val suffix = when (abi.trim().lowercase()) {
@@ -302,6 +466,114 @@ class LinuxDesktop(
 use-black-ui = true
 """
 
+        private const val OPENBOX_MENU_XML = """<?xml version="1.0" encoding="UTF-8"?>
+<openbox_menu xmlns="http://openbox.org/3.4/menu">
+  <menu id="root-menu" label="Menu Iniciar — TidyTV PC">
+    <item label="Navegador PC (Firefox / Falkon)">
+      <action name="Execute"><command>sh -c "firefox || falkon || chromium || netsurf"</command></action>
+    </item>
+    <item label="Arquivos (PCManFM / Thunar)">
+      <action name="Execute"><command>sh -c "pcmanfm || thunar"</command></action>
+    </item>
+    <item label="Editor de Texto">
+      <action name="Execute"><command>sh -c "mousepad || geany"</command></action>
+    </item>
+    <item label="Terminal">
+      <action name="Execute"><command>xfce4-terminal</command></action>
+    </item>
+    <separator />
+    <item label="Loja de Apps Linux (Instalar programas)">
+      <action name="Execute"><command>xfce4-terminal -e "bash /data/data/com.termux/files/home/loja-linux.sh"</command></action>
+    </item>
+    <separator />
+    <item label="Encerrar Modo PC (Voltar para TV)">
+      <action name="Execute"><command>sh -c "pkill -f termux.x11; openbox --exit"</command></action>
+    </item>
+  </menu>
+</openbox_menu>
+"""
+
+        private val OPENBOX_AUTOSTART = """#!/data/data/com.termux/files/usr/bin/bash
+export DISPLAY=:1
+export LANG=pt_BR.UTF-8
+xsetroot -solid "#0F172A" >/dev/null 2>&1 || true
+tint2 >/dev/null 2>&1 &
+if command -v pcmanfm >/dev/null 2>&1; then
+  pcmanfm --desktop >/dev/null 2>&1 &
+fi
+""".trimIndent()
+
+        private const val TINT2_CONFIG = """# Barra de tarefas ultraleve TidyTV PC (Openbox + Tint2)
+rounded = 4
+border_width = 0
+background_color = #0F172A 92
+border_color = #334155 100
+
+rounded = 6
+border_width = 1
+background_color = #1E293B 95
+border_color = #60A5FA 80
+
+rounded = 6
+border_width = 0
+background_color = #1E293B 70
+border_color = #000000 0
+
+panel_items = LTSBC
+panel_size = 100% 42
+panel_margin = 0 0
+panel_padding = 8 4 8
+panel_background_id = 1
+panel_position = bottom center horizontal
+panel_layer = top
+panel_monitor = all
+
+launcher_padding = 6 2 8
+launcher_icon_size = 26
+launcher_item_app = /data/data/com.termux/files/home/Desktop/Navegador-PC.desktop
+launcher_item_app = /data/data/com.termux/files/home/Desktop/Arquivos.desktop
+launcher_item_app = /data/data/com.termux/files/home/Desktop/Loja-de-Apps-Linux.desktop
+
+taskbar_mode = single_desktop
+taskbar_padding = 6 2 6
+taskbar_active_background_id = 0
+taskbar_background_id = 0
+task_maximum_size = 200 34
+task_padding = 8 4 6
+task_font = Sans 10
+task_font_color = #E2E8F0 100
+task_active_font_color = #FFFFFF 100
+task_background_id = 3
+task_active_background_id = 2
+
+time1_format = %H:%M
+time1_font = Sans Bold 11
+clock_font_color = #FFFFFF 100
+clock_padding = 10 0
+"""
+
+        private val FIREFOX_DIET_SCRIPT = """#!/data/data/com.termux/files/usr/bin/bash
+# Reduz drasticamente o consumo de RAM do Firefox em TV Boxes com 2 GB de RAM
+MOZ_DIR="/data/data/com.termux/files/home/.mozilla/firefox"
+if [ -d "${'$'}MOZ_DIR" ]; then
+  for prof in "${'$'}MOZ_DIR"/*.default*; do
+    [ -d "${'$'}prof" ] || continue
+    cat > "${'$'}prof/user.js" <<'FFEOF'
+user_pref("dom.ipc.processCount", 1);
+user_pref("dom.ipc.processCount.webIsolated", 1);
+user_pref("fission.autostart", false);
+user_pref("browser.sessionhistory.max_total_viewers", 0);
+user_pref("general.smoothScroll", false);
+user_pref("layers.acceleration.disabled", true);
+user_pref("gfx.webrender.software", true);
+user_pref("browser.cache.memory.capacity", 24576);
+user_pref("media.memory_cache_max_size", 16384);
+user_pref("toolkit.cosmeticAnimations.enabled", false);
+FFEOF
+  done
+fi
+""".trimIndent()
+
         private val START_DESKTOP_SCRIPT = """#!/data/data/com.termux/files/usr/bin/bash
 export HOME=/data/data/com.termux/files/home
 export PREFIX=/data/data/com.termux/files/usr
@@ -309,29 +581,50 @@ export PATH="${'$'}PREFIX/bin:${'$'}PATH"
 export LANG=pt_BR.UTF-8
 export PULSE_SERVER=127.0.0.1
 
+MODE="ultralight"
 LEGACY=""
-if [ "${'$'}1" = "--legacy" ]; then
-  LEGACY="-legacy-drawing"
-fi
+for arg in "${'$'}@"; do
+  case "${'$'}arg" in
+    --xfce) MODE="xfce" ;;
+    --ultralight) MODE="ultralight" ;;
+    --legacy) LEGACY="-legacy-drawing" ;;
+  esac
+done
 
 pkill -f "termux.x11" >/dev/null 2>&1 || true
 pkill -f "xfce4-session" >/dev/null 2>&1 || true
-sleep 0.5
+pkill -f "openbox" >/dev/null 2>&1 || true
+pkill -f "tint2" >/dev/null 2>&1 || true
+pkill -f "pcmanfm" >/dev/null 2>&1 || true
+sleep 0.4
 
-# Audio forwarding to Android TV speakers
+# Aplica dieta de RAM no Firefox se ja houver perfil criado
+bash "${'$'}HOME/apply-firefox-diet.sh" >/dev/null 2>&1 || true
+
+# Audio leve (trivial resampling economiza CPU)
 pulseaudio --kill >/dev/null 2>&1 || true
-pulseaudio --start --load="module-native-protocol-tcp auth-ip-acl=127.0.0.1 auth-anonymous=1" --exit-idle-time=-1 >/dev/null 2>&1 || true
+pulseaudio --start --resample-method=trivial --load="module-native-protocol-tcp auth-ip-acl=127.0.0.1 auth-anonymous=1" --exit-idle-time=-1 >/dev/null 2>&1 || true
 
-# Configure Termux:X11 defaults for TV + mouse/keyboard (best-effort)
+# Termux:X11 em 1280x720 HD esticado em tela cheia (2.25x a 9x mais rapido que 1080p/4K!)
 if command -v termux-x11-preference >/dev/null 2>&1; then
-  termux-x11-preference fullscreen:true showAdditionalKbd:false >/dev/null 2>&1 || true
+  termux-x11-preference \
+    displayResolutionMode:exact \
+    displayResolutionExact:1280x720 \
+    displayStretch:true \
+    fullscreen:true \
+    showAdditionalKbd:false \
+    additionalKbdVisible:false \
+    showIMEWhileExternalConnected:false >/dev/null 2>&1 || true
 fi
 
-# Start X11 + XFCE4 desktop session
-termux-x11 :1 ${'$'}LEGACY -xstartup "dbus-launch --exit-with-session xfce4-session" >/dev/null 2>&1 &
+if [ "${'$'}MODE" = "ultralight" ] && command -v openbox-session >/dev/null 2>&1; then
+  termux-x11 :1 ${'$'}LEGACY -xstartup "dbus-launch --exit-with-session openbox-session" >/dev/null 2>&1 &
+else
+  # Desativa compositor/sombras do XFCE4 para evitar travamentos na CPU da TV Box
+  termux-x11 :1 ${'$'}LEGACY -xstartup "dbus-launch --exit-with-session sh -c 'xfconf-query -c xfwm4 -p /general/use_compositing -s false >/dev/null 2>&1 || true; exec xfce4-session'" >/dev/null 2>&1 &
+fi
 sleep 2
 
-# Bring Termux:X11 fullscreen window to the front on the TV
 am start --user 0 -n com.termux.x11/com.termux.x11.MainActivity >/dev/null 2>&1 || true
 """.trimIndent()
 
@@ -344,11 +637,11 @@ while true; do
   echo "=============================================="
   echo "   LOJA DE APPS LINUX — TidyTV Desktop"
   echo "=============================================="
-  echo " 1) Firefox (Navegador completo de PC)"
-  echo " 2) GIMP (Editor de imagens)"
-  echo " 3) VLC (Player de video e musica)"
-  echo " 4) VS Code (code-oss - editor de codigo)"
-  echo " 5) Audacity (Editor de audio)"
+  echo " 1) Falkon (Navegador SUPER LEVE para TV Box!)"
+  echo " 2) Firefox (Navegador completo de PC)"
+  echo " 3) GIMP (Editor de imagens)"
+  echo " 4) VLC (Player de video e musica)"
+  echo " 5) VS Code (code-oss - editor de codigo)"
   echo " 6) Geany (Editor leve de texto/codigo)"
   echo " 7) Instalar Debian + LibreOffice (proot)"
   echo " 8) Buscar e instalar outro app (pkg)"
@@ -356,11 +649,11 @@ while true; do
   echo "=============================================="
   read -p "Escolha uma opcao: " OP
   case "${'$'}OP" in
-    1) pkg install -y firefox ;;
-    2) pkg install -y gimp ;;
-    3) pkg install -y vlc-qt || pkg install -y vlc ;;
-    4) pkg install -y code-oss ;;
-    5) pkg install -y audacity ;;
+    1) pkg install -y falkon ;;
+    2) pkg install -y firefox && bash ~/apply-firefox-diet.sh ;;
+    3) pkg install -y gimp ;;
+    4) pkg install -y vlc-qt || pkg install -y vlc ;;
+    5) pkg install -y code-oss ;;
     6) pkg install -y geany ;;
     7)
       pkg install -y proot-distro
@@ -382,6 +675,65 @@ while true; do
 done
 """.trimIndent()
 
+        private val INSTALL_ULTRALIGHT_SCRIPT = """#!/data/data/com.termux/files/usr/bin/bash
+set -e
+export HOME=/data/data/com.termux/files/home
+export PREFIX=/data/data/com.termux/files/usr
+export PATH="${'$'}PREFIX/bin:${'$'}PATH"
+export DEBIAN_FRONTEND=noninteractive
+
+clear
+echo "=================================================="
+echo "  TidyTV — Ativando Modo Ultra-Leve (Openbox 720p)"
+echo "=================================================="
+echo "Instalando Openbox + barra Tint2 + PCManFM (~20s)..."
+echo ""
+
+pkg install -y x11-repo >/dev/null 2>&1 || true
+pkg install -y openbox tint2 pcmanfm xorg-xsetroot xfce4-terminal mousepad
+pkg install -y falkon || true
+
+mkdir -p "${'$'}HOME/Desktop"
+cat > "${'$'}HOME/Desktop/Arquivos.desktop" <<'DESK'
+[Desktop Entry]
+Name=Arquivos
+Comment=Gerenciador de arquivos leve
+Exec=sh -c "pcmanfm || thunar"
+Icon=system-file-manager
+Terminal=false
+Type=Application
+DESK
+
+cat > "${'$'}HOME/Desktop/Navegador-PC.desktop" <<'DESK'
+[Desktop Entry]
+Name=Navegador PC
+Comment=Abrir navegador de computador
+Exec=sh -c "falkon || firefox || chromium"
+Icon=web-browser
+Terminal=false
+Type=Application
+DESK
+
+cat > "${'$'}HOME/Desktop/Loja-de-Apps-Linux.desktop" <<'DESK'
+[Desktop Entry]
+Name=Loja de Apps Linux
+Comment=Instalar programas de computador
+Exec=xfce4-terminal -e "bash /data/data/com.termux/files/home/loja-linux.sh"
+Icon=system-software-install
+Terminal=false
+Type=Application
+DESK
+
+chmod +x "${'$'}HOME/Desktop/"*.desktop
+bash "${'$'}HOME/apply-firefox-diet.sh" || true
+touch "${'$'}HOME/.tidytv-desktop-ready"
+
+echo ""
+echo "PRONTO! Abrindo Desktop Ultra-Leve (720p)..."
+sleep 1
+bash "${'$'}HOME/start-desktop.sh" --ultralight
+""".trimIndent()
+
         private val INSTALL_DESKTOP_SCRIPT = """#!/data/data/com.termux/files/usr/bin/bash
 set -e
 export HOME=/data/data/com.termux/files/home
@@ -391,9 +743,9 @@ export DEBIAN_FRONTEND=noninteractive
 
 clear
 echo "=================================================="
-echo "  TidyTV — Instalando Linux Desktop (XFCE4) na TV"
+echo "  TidyTV — Instalando Linux Desktop Ultra-Leve"
 echo "=================================================="
-echo "Isso leva cerca de 3 a 8 minutos dependendo do Wi-Fi."
+echo "Instalando Openbox + Tint2 + XFCE4 + Navegador (720p)..."
 echo "Nao feche esta tela; ao terminar o Desktop abre sozinho!"
 echo ""
 
@@ -406,21 +758,32 @@ echo "[2/4] Ativando repositorio grafico (x11-repo)..."
 pkg install -y x11-repo
 
 echo ""
-echo "[3/4] Instalando XFCE4, Termux:X11, gerenciador de arquivos e audio..."
-pkg install -y termux-x11-nightly xfce4 xfce4-terminal thunar mousepad pulseaudio dbus proot-distro
-pkg install -y xfce4-whiskermenu-plugin xfce4-pulseaudio-plugin || true
+echo "[3/4] Instalando Desktop Ultra-Leve (Openbox + Tint2 + PCManFM) e audio..."
+pkg install -y termux-x11-nightly openbox tint2 pcmanfm xorg-xsetroot xfce4-terminal mousepad pulseaudio dbus proot-distro
+pkg install -y xfce4 || true
 
 echo ""
-echo "[4/4] Instalando navegador de computador (Firefox)..."
+echo "[4/4] Instalando navegador leve de computador (Falkon / Firefox)..."
+pkg install -y falkon || true
 pkg install -y firefox || pkg install -y chromium || true
 
 mkdir -p "${'$'}HOME/Desktop"
 
+cat > "${'$'}HOME/Desktop/Arquivos.desktop" <<'DESK'
+[Desktop Entry]
+Name=Arquivos
+Comment=Gerenciador de arquivos leve
+Exec=sh -c "pcmanfm || thunar"
+Icon=system-file-manager
+Terminal=false
+Type=Application
+DESK
+
 cat > "${'$'}HOME/Desktop/Navegador-PC.desktop" <<'DESK'
 [Desktop Entry]
 Name=Navegador PC
-Comment=Abrir Firefox em modo computador
-Exec=sh -c "firefox || chromium"
+Comment=Abrir navegador de computador
+Exec=sh -c "falkon || firefox || chromium"
 Icon=web-browser
 Terminal=false
 Type=Application
@@ -439,17 +802,18 @@ DESK
 chmod +x "${'$'}HOME/Desktop/"*.desktop
 
 if ! grep -q "alias pc=" "${'$'}HOME/.bashrc" 2>/dev/null; then
-  echo 'alias pc="bash ~/start-desktop.sh"' >> "${'$'}HOME/.bashrc"
+  echo 'alias pc="bash ~/start-desktop.sh --ultralight"' >> "${'$'}HOME/.bashrc"
 fi
 
+bash "${'$'}HOME/apply-firefox-diet.sh" || true
 touch "${'$'}HOME/.tidytv-desktop-ready"
 
 echo ""
 echo "=================================================="
-echo "  PRONTO! Abrindo seu Linux Desktop (XFCE4)..."
+echo "  PRONTO! Abrindo seu Linux Desktop Ultra-Leve..."
 echo "=================================================="
 sleep 2
-bash "${'$'}HOME/start-desktop.sh"
+bash "${'$'}HOME/start-desktop.sh" --ultralight
 """.trimIndent()
     }
 }

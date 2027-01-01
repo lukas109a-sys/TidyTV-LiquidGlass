@@ -358,6 +358,8 @@ class FakeTv(
                 "Starting: Intent { cmp=${args.last()} }\n"
             }
             c.startsWith("am force-stop ") -> ""
+            c == "am kill-all" -> ""
+            c.startsWith("cmd activity ") -> ""
             c.startsWith("device_config ") -> ""
             c.startsWith("dumpsys deviceidle whitelist ") -> ""
             c.startsWith("pidof ") -> ""

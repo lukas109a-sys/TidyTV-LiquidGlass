@@ -18,7 +18,7 @@ class LinuxDesktopTest {
     }
 
     @Test
-    fun installAndSetupInstallsApksOptimizesTvAndWritesScripts() = runTest {
+    fun installAndSetupInstallsApksOptimizesTvAndWritesUltraLightScripts() = runTest {
         val tv = FakeTv.googleTv(sdk = 33).apply {
             props["ro.product.cpu.abi"] = "arm64-v8a"
         }
@@ -42,25 +42,41 @@ class LinuxDesktopTest {
         assertTrue(LinuxDesktop.X11_PKG in tv.installed)
         assertEquals("false", tv.settings["global/settings_enable_monitor_phantom_procs"])
         assertEquals("1", tv.settings["global/enable_freeform_support"])
-        assertTrue("${LinuxDesktop.TERMUX_HOME}/.termux/termux.properties" in tv.files)
-        assertTrue("${LinuxDesktop.TERMUX_HOME}/start-desktop.sh" in tv.files)
-        assertTrue("${LinuxDesktop.TERMUX_HOME}/loja-linux.sh" in tv.files)
-        assertTrue("${LinuxDesktop.TERMUX_HOME}/install-desktop.sh" in tv.files)
+        assertTrue("${LinuxDesktop.TERMUX_HOME}/.config/openbox/menu.xml" in tv.files)
+        assertTrue("${LinuxDesktop.TERMUX_HOME}/.config/tint2/tint2rc" in tv.files)
+        assertTrue("${LinuxDesktop.TERMUX_HOME}/apply-firefox-diet.sh" in tv.files)
+        assertTrue("${LinuxDesktop.TERMUX_HOME}/install-ultralight.sh" in tv.files)
         assertTrue("com.termux/.RunCommandService" in tv.launched)
     }
 
     @Test
-    fun launchDesktopStartsX11AndUninstallRemovesPackages() = runTest {
+    fun launchDesktopWithFocusModeStopsHeavyAppsAndExitRestoresTv() = runTest {
         val tv = FakeTv.googleTv(sdk = 31).apply {
             installed += listOf(LinuxDesktop.TERMUX_PKG, LinuxDesktop.X11_PKG)
             files[LinuxDesktop.TERMUX_BASH] = "bash"
             files[LinuxDesktop.READY_MARKER] = "1"
+            files[LinuxDesktop.OPENBOX_BIN] = "openbox"
         }
         val linux = LinuxDesktop(tv, MemoryActionLog(), sleep = {})
 
-        val launched = linux.launchDesktop(legacyDrawing = true)
+        val launched = linux.launchDesktop(
+            profile = DesktopProfile.ULTRA_LIGHT,
+            focusMode = true,
+            legacyDrawing = true,
+        )
         assertTrue(launched is LinuxDesktopOutcome.Launched)
+        val boost = (launched as LinuxDesktopOutcome.Launched).boost
+        assertTrue((boost?.stoppedApps ?: 0) > 0)
+        assertTrue("am kill-all" in tv.commands)
+        assertTrue("cmd activity memory-factor CRITICAL" in tv.commands)
+        assertEquals("0", tv.settings["global/window_animation_scale"])
         assertTrue(LinuxDesktop.X11_ACTIVITY in tv.launched)
+
+        val exited = linux.exitPcMode()
+        assertTrue(exited is LinuxDesktopOutcome.Exited)
+        assertTrue("cmd activity memory-factor RESET" in tv.commands)
+        assertEquals("1.0", tv.settings["global/window_animation_scale"])
+        assertTrue(tv.homePresses > 0)
 
         val removed = linux.uninstall()
         assertTrue(removed is LinuxDesktopOutcome.Uninstalled)
