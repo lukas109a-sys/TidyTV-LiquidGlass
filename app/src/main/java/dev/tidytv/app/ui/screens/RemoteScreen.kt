@@ -124,8 +124,8 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 import androidx.compose.ui.unit.min
 
-private val DeepBlue = Color(0xFF581C87)
-private val PadPaper = Color(0xFF181126)
+private val DeepBlue get() = Tidy.DeepBlue
+private val PadPaper get() = Tidy.PadPaper
 private val HoldDelayMs = 350L
 private val HoldEveryMs = 125L // about 8 keys a second
 private val TouchpadStep = 48.dp
@@ -567,7 +567,7 @@ private fun QuickApps(s: RemoteState, enabled: Boolean, onLaunch: (RemoteApp) ->
         s.bar().forEach { app ->
             Box(
                 Modifier.size(52.dp).shadow(3.dp, RoundedCornerShape(16.dp), ambientColor = Tidy.Blue.copy(alpha = 0.2f), spotColor = Tidy.Blue.copy(alpha = 0.2f))
-                    .clip(RoundedCornerShape(16.dp)).background(Tidy.Grey)
+                    .clip(RoundedCornerShape(16.dp)).background(Tidy.SecondaryBg)
                     .clickable(enabled = enabled, role = Role.Button) { onLaunch(app) }
                     .semantics { contentDescription = app.label },
                 contentAlignment = Alignment.Center,

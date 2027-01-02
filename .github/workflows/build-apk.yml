@@ -76,7 +76,7 @@ jobs:
       - name: Stage release APK
         run: |
           mkdir -p release-apks
-          cp app/build/outputs/apk/release/app-release.apk release-apks/TidyTV-PTBR-LiquidGlass-v2.4.0.apk
+          cp app/build/outputs/apk/release/app-release.apk release-apks/TidyTV-PTBR-LiquidGlass-v2.5.0.apk
           ls -lh release-apks/
 
       - name: Upload APK artifact

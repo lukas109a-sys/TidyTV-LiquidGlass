@@ -2,19 +2,19 @@
 
 Customização em **Português (PT-BR)** do aplicativo oficial de código aberto [**TidyTV**](https://github.com/jolan94/tidytv) (`v0.13.0`, licença MIT), mantendo todas as funcionalidades reais — conexão ADB sem fio com pareamento, mais de 500 listas testadas de limpeza, controle remoto com touchpad e captura de tela, envio de arquivos, bloqueio de anúncios via DNS privado, diagnóstico e restauração segura.
 
-## Download direto (v2.4.0)
+## Download direto (v2.5.0)
 
-- **[Baixar TidyTV-PTBR-LiquidGlass-v2.4.0.apk](https://github.com/lukas109a-sys/TidyTV-LiquidGlass/releases/download/v2.4.0/TidyTV-PTBR-LiquidGlass-v2.4.0.apk)**
-- Página da Release: [v2.4.0](https://github.com/lukas109a-sys/TidyTV-LiquidGlass/releases/tag/v2.4.0)
+- **[Baixar TidyTV-PTBR-LiquidGlass-v2.5.0.apk](https://github.com/lukas109a-sys/TidyTV-LiquidGlass/releases/download/v2.5.0/TidyTV-PTBR-LiquidGlass-v2.5.0.apk)**
+- Página da Release: [v2.5.0](https://github.com/lukas109a-sys/TidyTV-LiquidGlass/releases/tag/v2.5.0)
 
 > **Atualizando da v2.2.0:** instale por cima, abra **Linux Desktop** e toque em **Ativar Modo Ultra-Leve (Openbox + 720p, ~20s)** — não precisa reinstalar o Termux!
 
 ## O que foi adicionado nesta edição
 
-1. **Novo visual escuro preto / vermelho / roxo escuro + ícone novo (v2.4.0)**
-   - Todo o aplicativo agora usa fundo preto obsidiana, destaques em vermelho carmesim e roxo escuro (sem rosa).
-   - Ícone e mascote recoloridos no mesmo tema escuro.
-2. **Launchers "Nova 1" e "Nova 2" (v2.4.0)**
+1. **Modo Escuro + Modo Claro selecionável no app (v2.5.0)**
+   - Visual limpo e discreto com botão **Claro / Escuro** no topo da tela inicial e na central **Minha TV** — escolha o modo que preferir a qualquer hora (salvo automaticamente).
+   - Ícone e cores originais do TidyTV restaurados.
+2. **Launchers "Nova 1" e "Nova 2" (v2.4.0+)**
    - **Nova 1 — Minimalista Claro:** fundo claro alabastro, dock em cápsula branca, textos escuros e nomes sempre visíveis.
    - **Nova 2 — Curvas de Luz:** ondas neon roxo/azul, blocos uniformes com borda lavanda e dock em vidro violeta.
    - Escolha no app (etapa **Tela inicial**) ou na TV em *Configurações do launcher → Estilo visual*.
@@ -36,7 +36,7 @@ Customização em **Português (PT-BR)** do aplicativo oficial de código aberto
 
 ## Como instalar e conectar na Smart TV (sem PC)
 
-1. Baixe e instale `TidyTV-PTBR-LiquidGlass-v2.4.0.apk` no seu celular Android (Android 8.0 ou superior).
+1. Baixe e instale `TidyTV-PTBR-LiquidGlass-v2.5.0.apk` no seu celular Android (Android 8.0 ou superior).
 2. Na Smart TV Android TV / Google TV, ative as **Opções do desenvolvedor**:
    - **Configurações → Sistema → Sobre** → toque 7 vezes em **Número da versão / Build**.
 3. Em **Opções do desenvolvedor**, ative a **Depuração USB** e a **Depuração de rede** (ou **Depuração sem fio**).

@@ -14,8 +14,8 @@ android {
         applicationId = "com.tidytv.liquidglass"
         minSdk = 26
         targetSdk = 36
-        versionCode = 24
-        versionName = "2.4.0"
+        versionCode = 25
+        versionName = "2.5.0"
     }
 
     // Release signing comes from keys/signing.properties, a git-ignored folder in the repo.

@@ -194,20 +194,20 @@ private fun PressAllow(state: ConnectState.PressAllow, onEvent: (ConnectEvent) -
 @Composable
 private fun AllowDialogPicture() {
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF1A1026)).padding(18.dp)
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF1B1B3A)).padding(18.dp)
             .semantics { contentDescription = "A TV exibe: Permitir depuração USB? com Sempre permitir e Permitir" },
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text("Permitir depuração USB?", style = MaterialTheme.typography.titleLarge, color = androidx.compose.ui.graphics.Color.White)
+        Text("Permitir depuração USB?", style = MaterialTheme.typography.titleLarge, color = Color.White)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(22.dp).clip(RoundedCornerShape(5.dp)).background(Tidy.Blue), contentAlignment = Alignment.Center) { Check(androidx.compose.ui.graphics.Color.White, 16.dp) }
+            Box(Modifier.size(22.dp).clip(RoundedCornerShape(5.dp)).background(Tidy.Blue), contentAlignment = Alignment.Center) { Check(Color.White, 16.dp) }
             Spacer(Modifier.width(10.dp))
-            Text("Sempre permitir a partir deste computador", style = MaterialTheme.typography.bodyMedium, color = androidx.compose.ui.graphics.Color.White)
+            Text("Sempre permitir a partir deste computador", style = MaterialTheme.typography.bodyMedium, color = Color.White)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            Text("CANCELAR", style = MaterialTheme.typography.labelMedium, color = androidx.compose.ui.graphics.Color(0xFFB8C2E0), modifier = Modifier.padding(10.dp))
-            Text("PERMITIR", style = MaterialTheme.typography.labelMedium, color = Tidy.Ink,
-                modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Tidy.Yellow).padding(horizontal = 14.dp, vertical = 10.dp))
+            Text("CANCELAR", style = MaterialTheme.typography.labelMedium, color = Color(0xFFB8C2E0), modifier = Modifier.padding(10.dp))
+            Text("PERMITIR", style = MaterialTheme.typography.labelMedium, color = Color(0xFF1B1B3A),
+                modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFFFFE9A8)).padding(horizontal = 14.dp, vertical = 10.dp))
         }
     }
 }
@@ -247,7 +247,7 @@ private fun CodeBoxes(code: String, onChange: (String) -> Unit) {
                 for (i in 0 until 6) {
                     Box(
                         Modifier.weight(1f).height(58.dp).clip(RoundedCornerShape(12.dp))
-                            .background(Tidy.Grey)
+                            .background(Tidy.SecondaryBg)
                             .border(2.dp, if (i == code.length) Tidy.Blue else Tidy.Line, RoundedCornerShape(12.dp)),
                         contentAlignment = Alignment.Center,
                     ) {

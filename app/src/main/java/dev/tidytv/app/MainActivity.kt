@@ -58,11 +58,27 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun applySystemBars(dark: Boolean) {
+        val style = if (dark) {
+            androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        } else {
+            androidx.activity.SystemBarStyle.light(
+                android.graphics.Color.TRANSPARENT,
+                android.graphics.Color.TRANSPARENT,
+            )
+        }
+        enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge(
-            statusBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-            navigationBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-        )
+        val uiPrefs = getSharedPreferences("tidytv_ui", MODE_PRIVATE)
+        val initialDark = uiPrefs.getBoolean("dark_mode", true)
+        dev.tidytv.app.ui.Tidy.setDarkMode(initialDark)
+        dev.tidytv.app.ui.Tidy.onDarkModeChange = { dark ->
+            uiPrefs.edit().putBoolean("dark_mode", dark).apply()
+            applySystemBars(dark)
+        }
+        applySystemBars(initialDark)
         super.onCreate(savedInstanceState)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() { if (!vm.back()) finish() }

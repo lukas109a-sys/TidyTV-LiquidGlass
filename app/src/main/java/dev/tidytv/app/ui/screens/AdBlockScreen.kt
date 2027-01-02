@@ -43,8 +43,8 @@ fun AdBlockScreen(
         top = { TopBar("Minha TV", onBack, tvName) },
         bottom = {
             if (!s.loading && s.supported) {
-                if (on != null) BigButton(if (s.busy) "Desativando…" else "Desativar bloqueio de anúncios", onUnblock, color = Tidy.Grey, textColor = Tidy.Ink, enabled = !s.busy)
-                else BigButton(if (s.busy) "Ativando…" else "Bloquear anúncios e rastreadores", { onBlock(AdBlockProvider.ADS, false) }, color = Tidy.Blue, enabled = !s.busy)
+                if (on != null) BigButton(if (s.busy) "Desativando…" else "Desativar bloqueio de anúncios", onUnblock, color = Tidy.SecondaryBg, textColor = Tidy.Ink, enabled = !s.busy)
+                else BigButton(if (s.busy) "Ativando…" else "Bloquear anúncios e rastreadores", { onBlock(AdBlockProvider.ADS, false) }, color = Tidy.Green, enabled = !s.busy)
             }
         },
     ) {
@@ -65,8 +65,8 @@ fun AdBlockScreen(
             Outline {
                 Text("Substituir o DNS que esta TV já usa?", style = MaterialTheme.typography.titleMedium, color = Tidy.Ink)
                 Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    BigButton("Substituir", { onBlock(p, true) }, Modifier.weight(1f), color = Tidy.Blue)
-                    BigButton("Manter", onCancelReplace, Modifier.weight(1f), color = Tidy.Grey, textColor = Tidy.Ink)
+                    BigButton("Substituir", { onBlock(p, true) }, Modifier.weight(1f), color = Tidy.Green)
+                    BigButton("Manter", onCancelReplace, Modifier.weight(1f), color = Tidy.SecondaryBg, textColor = Tidy.Ink)
                 }
             }
         }

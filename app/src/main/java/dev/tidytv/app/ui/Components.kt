@@ -67,8 +67,9 @@ fun BigButton(
     leading: (@Composable () -> Unit)? = null,
 ) {
     val alpha = if (enabled) 1f else 0.45f
-    val shadowColor = Color(0xFF030106)
-    val rimColor = Color(0x38FFFFFF)
+    val shadowColor = if (Tidy.isDark) Color(0xFF05070B) else Tidy.Ink
+    val rimColor = if (Tidy.isDark) Color(0x2EFFFFFF) else Tidy.Ink
+    val rimWidth = if (Tidy.isDark) 1.5.dp else 2.dp
     Box(modifier.fillMaxWidth().padding(bottom = 4.dp)) {
         Box(
             Modifier.matchParentSize().padding(top = 4.dp)
@@ -78,7 +79,7 @@ fun BigButton(
             Modifier.fillMaxWidth().offset(0.dp, (-2).dp)
                 .clip(Chunky)
                 .background(color.copy(alpha = if (enabled) 1f else 0.6f))
-                .border(1.5.dp, rimColor.copy(alpha = alpha), Chunky)
+                .border(rimWidth, rimColor.copy(alpha = alpha), Chunky)
                 .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
                 .heightIn(min = 58.dp)
                 .padding(horizontal = 18.dp, vertical = 14.dp),
@@ -181,7 +182,7 @@ fun Spinner(size: Dp = 22.dp, color: Color = Tidy.Blue) {
 fun TickBox(checked: Boolean) {
     Box(
         Modifier.size(28.dp).clip(RoundedCornerShape(9.dp))
-            .background(if (checked) Tidy.Blue else Tidy.Grey)
+            .background(if (checked) Tidy.Blue else Tidy.SecondaryBg)
             .border(2.dp, if (checked) Tidy.Blue else Tidy.Line, RoundedCornerShape(9.dp)),
         contentAlignment = Alignment.Center,
     ) { if (checked) Check(Color.White, 18.dp) }
@@ -190,15 +191,16 @@ fun TickBox(checked: Boolean) {
 /** The mascot, drawn in code so it is crisp at any size. Happy, or worried when something went wrong. */
 @Composable
 fun Mascot(size: Dp, worried: Boolean = false, modifier: Modifier = Modifier) {
+    val outline = Color(0xFF1B1B3A)
+    val legColor = if (Tidy.isDark) Tidy.Muted else outline
     Canvas(modifier.size(size).semantics { contentDescription = if (worried) "TV preocupada" else "TV sorridente" }) {
         val w = this.size.width
         val h = this.size.height
         val stroke = w * 0.035f
         val screenTop = h * 0.12f
         val screenH = h * 0.62f
-        val outline = Color(0xFF0A0612)
         drawRoundRect(outline, Offset(w * 0.06f, screenTop + stroke), Size(w * 0.88f, screenH), CornerRadius(w * 0.1f))
-        drawRoundRect(Color(0xFFE11D48), Offset(w * 0.06f, screenTop), Size(w * 0.88f, screenH), CornerRadius(w * 0.1f))
+        drawRoundRect(Color(0xFF2F6BFF), Offset(w * 0.06f, screenTop), Size(w * 0.88f, screenH), CornerRadius(w * 0.1f))
         drawRoundRect(outline, Offset(w * 0.06f, screenTop), Size(w * 0.88f, screenH), CornerRadius(w * 0.1f), style = Stroke(stroke))
         val eyeY = screenTop + screenH * 0.42f
         if (worried) {
@@ -215,11 +217,11 @@ fun Mascot(size: Dp, worried: Boolean = false, modifier: Modifier = Modifier) {
             mouth.moveTo(w * 0.38f, my - h * 0.02f); mouth.quadraticTo(w * 0.5f, my + h * 0.09f, w * 0.62f, my - h * 0.02f)
         }
         drawPath(mouth, Color.White, style = Stroke(stroke, cap = StrokeCap.Round))
-        drawCircle(Color(0xFFC084FC).copy(alpha = 0.55f), w * 0.04f, Offset(w * 0.24f, my - h * 0.04f))
-        drawCircle(Color(0xFFC084FC).copy(alpha = 0.55f), w * 0.04f, Offset(w * 0.76f, my - h * 0.04f))
+        drawCircle(Color(0xFFFF8FA3).copy(alpha = 0.6f), w * 0.04f, Offset(w * 0.24f, my - h * 0.04f))
+        drawCircle(Color(0xFFFF8FA3).copy(alpha = 0.6f), w * 0.04f, Offset(w * 0.76f, my - h * 0.04f))
         val legY = screenTop + screenH + stroke
-        drawLine(Tidy.Purple, Offset(w * 0.36f, legY), Offset(w * 0.30f, h * 0.94f), stroke, StrokeCap.Round)
-        drawLine(Tidy.Purple, Offset(w * 0.64f, legY), Offset(w * 0.70f, h * 0.94f), stroke, StrokeCap.Round)
+        drawLine(legColor, Offset(w * 0.36f, legY), Offset(w * 0.30f, h * 0.94f), stroke, StrokeCap.Round)
+        drawLine(legColor, Offset(w * 0.64f, legY), Offset(w * 0.70f, h * 0.94f), stroke, StrokeCap.Round)
     }
 }
 
@@ -239,7 +241,8 @@ object BrandIcons {
     }
 }
 
-private val groupTints = listOf(Color(0xFF3A1220), Color(0xFF28143D), Color(0xFF361233), Color(0xFF1F1233), Color(0xFF3B1319), Color(0xFF231636))
+private val groupTintsLight = listOf(Color(0xFFFFE1E1), Color(0xFFE1ECFF), Color(0xFFEDE3FF), Color(0xFFE0F5E9), Color(0xFFFFEFD9), Color(0xFFE3F4F8))
+private val groupTintsDark = listOf(Color(0xFF2B2228), Color(0xFF1D273B), Color(0xFF27223B), Color(0xFF1A2D26), Color(0xFF31281E), Color(0xFF1A2B33))
 
 /** Real app icons read from the TV, by package (file paths on the phone). */
 val LocalTvIcons = androidx.compose.runtime.staticCompositionLocalOf<Map<String, String>> { emptyMap() }
@@ -258,9 +261,10 @@ fun AppIcon(pkg: String, label: String, size: Dp = 36.dp) {
     }
     val icons = remember { BrandIcons.get(context) }
     val icon = AppLabels.iconSlug(pkg)?.let { icons[it] }
+    val tints = if (Tidy.isDark) groupTintsDark else groupTintsLight
     Box(
         Modifier.size(size).clip(CircleShape)
-            .background(if (icon != null) Color(0xFF241B35) else groupTints[Math.floorMod(pkg.hashCode(), groupTints.size)])
+            .background(if (icon != null) Tidy.SecondaryBg else tints[Math.floorMod(pkg.hashCode(), tints.size)])
             .border(1.5.dp, Tidy.Line, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
@@ -276,9 +280,10 @@ fun AppIcon(pkg: String, label: String, size: Dp = 36.dp) {
 
 @Composable
 fun ProgressBar(fraction: Float, color: Color = Tidy.Blue) {
+    val border = if (Tidy.isDark) Tidy.Line else Tidy.Ink
     Box(
         Modifier.fillMaxWidth().heightIn(min = 20.dp).clip(RoundedCornerShape(99.dp))
-            .background(Tidy.Grey).border(1.5.dp, Tidy.Line, RoundedCornerShape(99.dp)),
+            .background(Tidy.SecondaryBg).border(if (Tidy.isDark) 1.5.dp else 2.dp, border, RoundedCornerShape(99.dp)),
     ) {
         Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).heightIn(min = 20.dp).background(color, RoundedCornerShape(99.dp)))
     }

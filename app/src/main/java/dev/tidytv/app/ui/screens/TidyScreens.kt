@@ -362,7 +362,7 @@ private fun HomePreview(app: HomeApp) {
         Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(16.dp)),
         contentScale = ContentScale.Crop,
     ) else Column(
-        Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(16.dp)).background(Tidy.Grey).padding(12.dp),
+        Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(16.dp)).background(Color(0xFF1B1B3A)).padding(12.dp),
         verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text("Projectivy Launcher", style = MaterialTheme.typography.titleMedium, color = Color.White)

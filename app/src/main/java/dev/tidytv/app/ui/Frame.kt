@@ -48,9 +48,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.LightMode
 
 /**
- * Every screen: a white rounded sheet on the pale-blue backdrop (concept C), a scrolling body and an
+ * Every screen: a rounded sheet on the backdrop, a scrolling body and an
  * optional pinned bottom action so the main button is always in reach.
  */
 @Composable
@@ -63,7 +65,7 @@ fun ScreenFrame(
         Column(
             Modifier.widthIn(max = 560.dp).fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp)
                 .clip(RoundedCornerShape(28.dp)).background(Tidy.Card)
-                .border(1.dp, Tidy.Line, RoundedCornerShape(28.dp)),
+                .then(if (Tidy.isDark) Modifier.border(1.dp, Tidy.Line, RoundedCornerShape(28.dp)) else Modifier),
         ) {
             if (top != null) Box(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 6.dp)) { top() }
             Column(
@@ -78,6 +80,30 @@ fun ScreenFrame(
                 content = bottom,
             )
         }
+    }
+}
+
+/** Compact pill to switch between Light (Claro) and Dark (Escuro) mode on the spot. */
+@Composable
+fun ThemeToggleButton(modifier: Modifier = Modifier) {
+    val dark = Tidy.isDark
+    val icon = if (dark) androidx.compose.material.icons.Icons.Rounded.LightMode else androidx.compose.material.icons.Icons.Rounded.DarkMode
+    val label = if (dark) "Claro" else "Escuro"
+    val desc = if (dark) "Mudar para modo claro" else "Mudar para modo escuro"
+    Row(
+        modifier
+            .clip(RoundedCornerShape(999.dp))
+            .background(Tidy.Grey)
+            .border(1.dp, Tidy.Line, RoundedCornerShape(999.dp))
+            .clickable(role = Role.Button) { Tidy.toggleTheme() }
+            .heightIn(min = 36.dp)
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .semantics { contentDescription = desc },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        androidx.compose.material3.Icon(icon, null, Modifier.size(16.dp), tint = Tidy.Ink)
+        Spacer(Modifier.width(6.dp))
+        Text(label, style = MaterialTheme.typography.labelMedium, color = Tidy.Ink, maxLines = 1)
     }
 }
 
@@ -177,16 +203,17 @@ fun NumberedStep(n: Int, title: String, detail: String? = null) {
 /** A little TV with a colourful screen, standing in for the TV's own picture. */
 @Composable
 fun TvPicture(width: androidx.compose.ui.unit.Dp = 92.dp) {
+    val bezel = if (Tidy.isDark) Color(0xFF0A0D12) else Tidy.Ink
+    val legs = if (Tidy.isDark) Tidy.Muted else Tidy.Ink
     Canvas(Modifier.size(width, width * 0.66f)) {
         val w = size.width; val h = size.height
-        val bezel = Color(0xFF0A0612)
         drawRoundRect(bezel, Offset(0f, 0f), Size(w, h * 0.86f), CornerRadius(w * 0.04f))
         drawRoundRect(
-            Brush.linearGradient(listOf(Color(0xFF4C1D95), Color(0xFF9333EA), Color(0xFFE11D48), Color(0xFF991B1B)), Offset(0f, 0f), Offset(w, h)),
+            Brush.linearGradient(listOf(Color(0xFF2D5BFF), Color(0xFFB040E0), Color(0xFFFF5A3C), Color(0xFFFFB020)), Offset(0f, 0f), Offset(w, h)),
             Offset(w * 0.035f, h * 0.05f), Size(w * 0.93f, h * 0.74f), CornerRadius(w * 0.02f),
         )
-        drawLine(Tidy.Line, Offset(w * 0.2f, h * 0.86f), Offset(w * 0.14f, h), strokeWidth = w * 0.03f)
-        drawLine(Tidy.Line, Offset(w * 0.8f, h * 0.86f), Offset(w * 0.86f, h), strokeWidth = w * 0.03f)
+        drawLine(legs, Offset(w * 0.2f, h * 0.86f), Offset(w * 0.14f, h), strokeWidth = w * 0.03f)
+        drawLine(legs, Offset(w * 0.8f, h * 0.86f), Offset(w * 0.86f, h), strokeWidth = w * 0.03f)
     }
 }
 

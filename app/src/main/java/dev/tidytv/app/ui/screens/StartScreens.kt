@@ -95,8 +95,9 @@ fun WelcomeScreen(
     }
     ScreenFrame(top = {
         val actions = LocalAppActions.current
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             TextLink("Feedback", { actions.feedback(FeedbackRequest(FeedbackKind.FEATURE, "welcome")) }, color = Tidy.Muted)
+            dev.tidytv.app.ui.ThemeToggleButton()
             TextLink("Restaurar TV", onRestore, icon = Icons.Rounded.Restore)
         }
     }) {

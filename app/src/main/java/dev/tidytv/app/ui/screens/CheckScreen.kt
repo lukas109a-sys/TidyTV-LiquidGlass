@@ -67,7 +67,7 @@ fun CheckScreen(
                     )
                 }
                 if (!busy) {
-                    BigButton("Reiniciar a TV e verificar", onRebootTest, color = Tidy.Grey, textColor = Tidy.Ink,
+                    BigButton("Reiniciar a TV e verificar", onRebootTest, color = Tidy.SecondaryBg, textColor = Tidy.Ink,
                         leading = { Icon(Icons.Rounded.RestartAlt, null, tint = Tidy.Ink) })
                     Text("Confere se tudo continua desativado. Cerca de 2 minutos.", style = MaterialTheme.typography.bodyMedium, color = Tidy.Muted)
                 }

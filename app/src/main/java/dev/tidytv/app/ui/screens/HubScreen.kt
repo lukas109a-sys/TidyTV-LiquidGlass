@@ -110,19 +110,24 @@ fun HubScreen(
     }
 
     val items = buildList {
-        add(HubItem(Icons.Rounded.CleaningServices, "Limpar TV", Color(0xFFDC2626), Color.White, if (appsOff > 0) (if (appsOff == 1) "1 desat." else "$appsOff desat.") else null, onTidy))
-        add(HubItem(Icons.Rounded.SettingsRemote, "Controle", Color(0xFF581C87), Color.White, onClick = onRemote))
-        add(HubItem(Icons.Rounded.SettingsVoice, "Botão de voz", Color(0xFF991B1B), Color.White, if (voiceButtonActive) "Ativo" else null, onVoiceButton))
-        if (!fireTv) add(HubItem(Icons.Rounded.Home, "Tela inicial", Color(0xFF6D28D9), Color.White, onClick = onHomeScreen))
-        add(HubItem(Icons.Rounded.DesktopWindows, "Linux Desktop", Color(0xFF3B0764), Color.White, if (linuxDesktopReady) "Pronto" else "PC na TV", onLinuxDesktop))
-        add(HubItem(Icons.Rounded.Upload, "Enviar arquivos", Color(0xFFBE123C), Color.White, onClick = onFiles))
-        add(HubItem(Icons.Rounded.Apps, "Aplicativos", Color(0xFF4C1D95), Color.White, onClick = onApps))
-        add(HubItem(Icons.Rounded.TaskAlt, "Verificar TV", Color(0xFF7F1D1D), Color.White, onClick = onCheck))
-        add(HubItem(Icons.Rounded.Storage, "Liberar espaço", Color(0xFF311042), Color.White, onClick = onSpace))
-        add(HubItem(Icons.Rounded.Shield, "Bloquear anúncios", Color(0xFF9F1239), Color.White, onClick = onAds))
-        add(HubItem(Icons.Rounded.Restore, "Restaurar", Color(0xFF1F162E), Tidy.Ink, onClick = onRestore))
+        add(HubItem(Icons.Rounded.CleaningServices, "Limpar TV", Tidy.Blue, Color.White, if (appsOff > 0) (if (appsOff == 1) "1 desat." else "$appsOff desat.") else null, onTidy))
+        add(HubItem(Icons.Rounded.SettingsRemote, "Controle", Tidy.Purple, Color.White, onClick = onRemote))
+        add(HubItem(Icons.Rounded.SettingsVoice, "Botão de voz", Color(0xFFDC2626), Color.White, if (voiceButtonActive) "Ativo" else null, onVoiceButton))
+        if (!fireTv) add(HubItem(Icons.Rounded.Home, "Tela inicial", Tidy.Green, Color.White, onClick = onHomeScreen))
+        add(HubItem(Icons.Rounded.DesktopWindows, "Linux Desktop", Color(0xFF0F766E), Color.White, if (linuxDesktopReady) "Pronto" else "PC na TV", onLinuxDesktop))
+        add(HubItem(Icons.Rounded.Upload, "Enviar arquivos", Tidy.Orange, Color.White, onClick = onFiles))
+        add(HubItem(Icons.Rounded.Apps, "Aplicativos", Tidy.Blue, Color.White, onClick = onApps))
+        add(HubItem(Icons.Rounded.TaskAlt, "Verificar TV", Tidy.Yellow, Tidy.Ink, onClick = onCheck))
+        add(HubItem(Icons.Rounded.Storage, "Liberar espaço", Tidy.Green, Color.White, onClick = onSpace))
+        add(HubItem(Icons.Rounded.Shield, "Bloquear anúncios", Tidy.Purple, Color.White, onClick = onAds))
+        add(HubItem(Icons.Rounded.Restore, "Restaurar", Tidy.Grey, Tidy.Ink, onClick = onRestore))
     }
-    ScreenFrame(top = { Row(Modifier.fillMaxWidth()) { TextLink("Trocar TV", onBack, icon = Icons.AutoMirrored.Rounded.ArrowBack) } }) {
+    ScreenFrame(top = {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            TextLink("Trocar TV", onBack, icon = Icons.AutoMirrored.Rounded.ArrowBack)
+            dev.tidytv.app.ui.ThemeToggleButton()
+        }
+    }) {
         HeroMascot(mood = Mood.HAPPY, height = 84.dp)
         if (tv != null) TvCard(tv.title, tv.model)
         if (facts.any) dev.tidytv.app.ui.ChipRow(center = true) {
@@ -133,7 +138,7 @@ fun HubScreen(
         Row(
             Modifier.fillMaxWidth()
                 .clip(RoundedCornerShape(22.dp))
-                .background(Brush.horizontalGradient(listOf(Color(0xFFB91C1C), Color(0xFF4C1D95))))
+                .background(Brush.horizontalGradient(listOf(Color(0xFFDC2626), Color(0xFF7C3AED))))
                 .clickable(role = Role.Button) {
                     launchVoiceSearch(voiceLauncher, voiceTarget) {
                         onVoiceUnavailable()
@@ -225,10 +230,10 @@ private fun RowScope.HubTile(item: HubItem) {
         Spacer(Modifier.weight(1f, fill = false))
         Text(item.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = item.fg)
         if (item.badge != null) Row(
-            Modifier.clip(RoundedCornerShape(99.dp)).background(Color(0xCC090512)).padding(start = 6.dp, end = 10.dp, top = 3.dp, bottom = 3.dp),
+            Modifier.clip(RoundedCornerShape(99.dp)).background(Tidy.BadgeBg).padding(start = 6.dp, end = 10.dp, top = 3.dp, bottom = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Check(Tidy.GreenInk, 16.dp)
+            Check(if (Tidy.isDark) Tidy.GreenInk else Tidy.Green, 16.dp)
             Spacer(Modifier.width(2.dp))
             Text(item.badge, style = MaterialTheme.typography.labelMedium, color = Tidy.GreenInk, maxLines = 1)
         }
