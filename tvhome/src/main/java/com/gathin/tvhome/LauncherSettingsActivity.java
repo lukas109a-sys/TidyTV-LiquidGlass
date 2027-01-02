@@ -28,7 +28,9 @@ public final class LauncherSettingsActivity extends Activity {
 
     static final String EXTRA_REORDER = "com.gathin.tvhome.extra.REORDER_FROM_SETTINGS";
     private SharedPreferences choices;
-    private static final String[] VISUAL_STYLES = {Config.GLASS_LIQUID, Config.GLASS_DEFAULT, "classic"};
+    private static final String[] VISUAL_STYLES = {
+            Config.GLASS_LIQUID, Config.GLASS_NOVA1, Config.GLASS_NOVA2, Config.GLASS_DEFAULT, "classic"
+    };
     private final TextView[] styleChoices = new TextView[VISUAL_STYLES.length];
     private final TextView[] columnChoices = new TextView[4];
     private final TextView[] rowChoices = new TextView[4];
@@ -51,6 +53,8 @@ public final class LauncherSettingsActivity extends Activity {
 
     private static String visualStyleOf(Config config) {
         if (Config.GLASS_LIQUID.equals(config.glassStyle)) return Config.GLASS_LIQUID;
+        if (Config.GLASS_NOVA1.equals(config.glassStyle)) return Config.GLASS_NOVA1;
+        if (Config.GLASS_NOVA2.equals(config.glassStyle)) return Config.GLASS_NOVA2;
         return config.dockGlass ? Config.GLASS_DEFAULT : "classic";
     }
 
@@ -74,7 +78,7 @@ public final class LauncherSettingsActivity extends Activity {
         animations = config.animations;
         advancedEffects = config.animations && config.advancedEffects;
 
-        int[] styleIds = {R.id.styleLiquid, R.id.styleGlass, R.id.styleClassic};
+        int[] styleIds = {R.id.styleLiquid, R.id.styleNova1, R.id.styleNova2, R.id.styleGlass, R.id.styleClassic};
         for (int i = 0; i < styleIds.length; i++) {
             final String value = VISUAL_STYLES[i];
             styleChoices[i] = findViewById(styleIds[i]);

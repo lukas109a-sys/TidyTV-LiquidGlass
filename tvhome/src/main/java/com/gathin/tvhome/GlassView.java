@@ -31,6 +31,10 @@ public class GlassView extends View {
     private boolean halo;
     /** glass_style liquid: Apple iOS 26 / tvOS 26 Liquid Glass optical focus lens. */
     private boolean liquid;
+    /** glass_style nova1: Minimalist light studio dark-charcoal focus ring + soft drop glow. */
+    private boolean nova1;
+    /** glass_style nova2: Curvas de Luz glowing violet-blue neon glass focus lens. */
+    private boolean nova2;
     private final Paint caustic = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint innerHairline = new Paint(Paint.ANTI_ALIAS_FLAG);
 
@@ -53,13 +57,17 @@ public class GlassView extends View {
 
     /** Tints the rim and the outer glow; 0 restores the plain white glass. */
     void setAccent(int argb) {
-        if (argb == 0) {
-            glowRgb = 0xFFFFFF;
-            glowAlpha = liquid ? 0x48 : 0x30;
+        if (nova1) {
+            glowRgb = 0x0F172A;
+            glowAlpha = 0x28;
+            rim.setColor(0xD91E293B);
+        } else if (argb == 0) {
+            glowRgb = nova2 ? 0xA855F7 : 0xFFFFFF;
+            glowAlpha = nova2 ? 0x6E : liquid ? 0x48 : 0x30;
             rim.setColor(0xCCFFFFFF);
         } else {
             glowRgb = argb & 0xFFFFFF;
-            glowAlpha = liquid ? 0x82 : 0x70;
+            glowAlpha = (liquid || nova2) ? 0x82 : 0x70;
             // The rim is the accent lifted towards white, so the edge still reads as glass, not paint.
             int r = (((glowRgb >> 16) & 0xFF) + 255 * 2) / 3, g = (((glowRgb >> 8) & 0xFF) + 255 * 2) / 3,
                     b = ((glowRgb & 0xFF) + 255 * 2) / 3;
@@ -72,9 +80,19 @@ public class GlassView extends View {
     /** One of Config's GLASS_* styles. */
     void setStyle(String style) {
         liquid = Config.GLASS_LIQUID.equals(style);
+        nova1 = Config.GLASS_NOVA1.equals(style);
+        nova2 = Config.GLASS_NOVA2.equals(style);
         flat = Config.GLASS_RIM.equals(style) || Config.GLASS_HALO.equals(style);
         halo = Config.GLASS_HALO.equals(style);
-        rim.setStrokeWidth((liquid ? 2.1f : flat ? 2f : 1.5f) * density);
+        rim.setStrokeWidth((liquid || nova2 ? 2.2f : nova1 ? 2.4f : flat ? 2f : 1.5f) * density);
+        if (nova1) {
+            glowRgb = 0x0F172A;
+            glowAlpha = 0x28;
+            rim.setColor(0xD91E293B);
+        } else if (nova2) {
+            glowRgb = 0xA855F7;
+            glowAlpha = 0x6E;
+        }
         updateShaders(getWidth(), getHeight());
         invalidate();
     }
@@ -103,6 +121,21 @@ public class GlassView extends View {
             rim.setShader(new LinearGradient(0, 0, w, h,
                     new int[]{0xFFFFFFFF, 0x52FFFFFF, 0x48FFFFFF, 0xE6FFFFFF},
                     new float[]{0f, 0.30f, 0.70f, 1f}, Shader.TileMode.CLAMP));
+        } else if (nova1) {
+            rim.setShader(null);
+            fill.setShader(new LinearGradient(0, 0, 0, h, 0x16FFFFFF, 0x060F172A, Shader.TileMode.CLAMP));
+            specular.setShader(new LinearGradient(0, 0, 0, h * 0.36f, 0x33FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+        } else if (nova2) {
+            fill.setShader(new LinearGradient(0, 0, w * 0.4f, h,
+                    new int[]{0x3EE9D5FF, 0x10A855F7, 0x2260A5FA},
+                    new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
+            specular.setShader(new LinearGradient(0, 0, w * 0.28f, h * 0.46f,
+                    0x70F5F3FF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+            caustic.setShader(new LinearGradient(w * 0.35f, h * 0.60f, w, h,
+                    0x00FFFFFF, 0x48C084FC, Shader.TileMode.CLAMP));
+            rim.setShader(new LinearGradient(0, 0, w, h,
+                    new int[]{0xFFFFFFFF, 0xC8C084FC, 0xB860A5FA, 0xF5FFFFFF},
+                    new float[]{0f, 0.33f, 0.68f, 1f}, Shader.TileMode.CLAMP));
         } else {
             rim.setShader(null);
             fill.setShader(new LinearGradient(0, 0, 0, h, 0x3DFFFFFF, 0x12FFFFFF, Shader.TileMode.CLAMP));
@@ -141,17 +174,21 @@ public class GlassView extends View {
         canvas.drawRoundRect(rect, radius, radius, specular);
         canvas.restore();
 
-        if (liquid) {
+        if (liquid || nova2) {
             // Bottom-right caustic light bounce + inner refraction hairline
             canvas.save();
             canvas.clipRect(rect.left, rect.top + rect.height() * 0.58f, rect.right, rect.bottom);
             canvas.drawRoundRect(rect, radius, radius, caustic);
             canvas.restore();
             float hIn = 2.0f * density;
-            canvas.drawRoundRect(rect.left + hIn, rect.top + hIn, rect.right - hIn, rect.bottom - hIn,
-                    Math.max(0f, radius - hIn), Math.max(0f, radius - hIn), innerHairline);
+            cDrawInnerHairline(canvas, hIn);
         }
 
         canvas.drawRoundRect(rect, radius, radius, rim);
+    }
+
+    private void cDrawInnerHairline(Canvas canvas, float hIn) {
+        canvas.drawRoundRect(rect.left + hIn, rect.top + hIn, rect.right - hIn, rect.bottom - hIn,
+                Math.max(0f, radius - hIn), Math.max(0f, radius - hIn), innerHairline);
     }
 }

@@ -209,9 +209,11 @@ data class LinuxDesktopUiState(
     val message: RestoreUi.Finished? = null,
 )
 
-/** Visuais disponíveis para a launcher de vidro (cleanyourtv themes/, MIT + Liquid Glass estilo iOS 26). */
+/** Visuais disponíveis para a launcher de vidro (cleanyourtv themes/, MIT + Liquid Glass estilo iOS 26 + Nova 1 & Nova 2). */
 enum class LookId(val id: String, val title: String, val blurb: String) {
     LIQUID_GLASS("liquid-glass", "Liquid Glass", "Estilo iPhone (iOS 26): blocos de vidro cristalino, bordas especulares, dock flutuante e seletor Liquid Glass na TV."),
+    NOVA_1("nova-1", "Minimalista Claro (Nova 1)", "Visual claro estilo estúdio (Nova 1): fundo branco suave, relógio fino escuro, dock flutuante e blocos limpos."),
+    NOVA_2("nova-2", "Curvas de Luz (Nova 2)", "Visual neon roxo e azul em vidro (Nova 2): ondas luminosas, destaque no topo, ícones coloridos e vidro translúcido."),
     GLASS("glass", "Vidro", "Dock em vidro fosco, iluminação suave e brilho na cor de cada aplicativo."),
     GLASS_GALLERY("glass-gallery", "Galeria de Vidro", "Dock em vidro 30% translúcido com 7 colunas e 3 papéis de parede rotativos."),
     MIDNIGHT_GLASS("midnight-glass", "Vidro Noturno", "Vidro escuro cinematográfico com 5 fundos e relógio de descanso."),

@@ -62,7 +62,8 @@ fun ScreenFrame(
     Box(Modifier.fillMaxSize().background(Tidy.Backdrop).safeDrawingPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier.widthIn(max = 560.dp).fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp)
-                .clip(RoundedCornerShape(28.dp)).background(Tidy.Card),
+                .clip(RoundedCornerShape(28.dp)).background(Tidy.Card)
+                .border(1.dp, Tidy.Line, RoundedCornerShape(28.dp)),
         ) {
             if (top != null) Box(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 6.dp)) { top() }
             Column(
@@ -178,13 +179,14 @@ fun NumberedStep(n: Int, title: String, detail: String? = null) {
 fun TvPicture(width: androidx.compose.ui.unit.Dp = 92.dp) {
     Canvas(Modifier.size(width, width * 0.66f)) {
         val w = size.width; val h = size.height
-        drawRoundRect(Tidy.Ink, Offset(0f, 0f), Size(w, h * 0.86f), CornerRadius(w * 0.04f))
+        val bezel = Color(0xFF0A0612)
+        drawRoundRect(bezel, Offset(0f, 0f), Size(w, h * 0.86f), CornerRadius(w * 0.04f))
         drawRoundRect(
-            Brush.linearGradient(listOf(Color(0xFF2D5BFF), Color(0xFFB040E0), Color(0xFFFF5A3C), Color(0xFFFFB020)), Offset(0f, 0f), Offset(w, h)),
+            Brush.linearGradient(listOf(Color(0xFF4C1D95), Color(0xFF9333EA), Color(0xFFE11D48), Color(0xFF991B1B)), Offset(0f, 0f), Offset(w, h)),
             Offset(w * 0.035f, h * 0.05f), Size(w * 0.93f, h * 0.74f), CornerRadius(w * 0.02f),
         )
-        drawLine(Tidy.Ink, Offset(w * 0.2f, h * 0.86f), Offset(w * 0.14f, h), strokeWidth = w * 0.03f)
-        drawLine(Tidy.Ink, Offset(w * 0.8f, h * 0.86f), Offset(w * 0.86f, h), strokeWidth = w * 0.03f)
+        drawLine(Tidy.Line, Offset(w * 0.2f, h * 0.86f), Offset(w * 0.14f, h), strokeWidth = w * 0.03f)
+        drawLine(Tidy.Line, Offset(w * 0.8f, h * 0.86f), Offset(w * 0.86f, h), strokeWidth = w * 0.03f)
     }
 }
 

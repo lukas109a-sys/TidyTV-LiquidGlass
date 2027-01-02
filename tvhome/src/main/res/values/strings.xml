@@ -160,6 +160,8 @@
     <string name="clock_format_24">24-hour</string>
     <string name="visual_style_label">Visual style</string>
     <string name="visual_style_liquid_glass">Liquid Glass</string>
+    <string name="visual_style_nova1">Nova 1</string>
+    <string name="visual_style_nova2">Nova 2</string>
     <string name="visual_style_glass">Glass</string>
     <string name="visual_style_classic">Classic</string>
 </resources>

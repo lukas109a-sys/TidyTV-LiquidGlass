@@ -2,7 +2,7 @@ package dev.tidytv.app.ui
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
-import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -13,26 +13,30 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import dev.tidytv.app.R
 
-/** Concept C: white cards on a pale-blue backdrop, rounded bold type, blue actions, green safety. */
+/** Dark Obsidian + Crimson Red + Deep Purple theme. */
 object Tidy {
-    val Backdrop = Color(0xFFEAF2FB)
-    val Card = Color(0xFFFFFFFF)
-    val Ink = Color(0xFF1B1B3A)
-    val Muted = Color(0xFF4A4A6A)
-    val Line = Color(0xFFE3E7F0)
-    val Blue = Color(0xFF2F6BFF)
-    val BlueSoft = Color(0xFFE8EFFF)
-    val Green = Color(0xFF1E8A4C)
-    val GreenSoft = Color(0xFFE6F6EC)
-    val GreenInk = Color(0xFF145C33)
-    val Orange = Color(0xFFF7862A)
-    val Purple = Color(0xFF8A5CF6)
-    val Grey = Color(0xFFE9ECF2)
-    val Amber = Color(0xFFFFF1E0)
-    val AmberInk = Color(0xFF7A3A00)
-    val Red = Color(0xFFD93A3A)
-    val RedSoft = Color(0xFFFDECEC)
-    val Yellow = Color(0xFFFFE9A8)
+    val Backdrop = Color(0xFF07050C)
+    val Card = Color(0xFF130E1D)
+    val Ink = Color(0xFFF6F2FF)
+    val Muted = Color(0xFFA799BE)
+    val Line = Color(0xFF2E2046)
+    /** Primary accent: Crimson Red. */
+    val Blue = Color(0xFFE11D48)
+    val BlueSoft = Color(0xFF291124)
+    val Green = Color(0xFF16A34A)
+    val GreenSoft = Color(0xFF0D261B)
+    val GreenInk = Color(0xFF6EE7B7)
+    /** Deep Ruby accent. */
+    val Orange = Color(0xFFB91C1C)
+    /** Deep Royal Purple accent. */
+    val Purple = Color(0xFF6D28D9)
+    val Grey = Color(0xFF1E162E)
+    val Amber = Color(0xFF2B180A)
+    val AmberInk = Color(0xFFFBBF24)
+    val Red = Color(0xFFFF3B5C)
+    val RedSoft = Color(0xFF330F1B)
+    /** Deep Violet surface for highlight chips & banners. */
+    val Yellow = Color(0xFF4C1D95)
 }
 
 @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
@@ -58,9 +62,19 @@ private val typography = Typography(
 @Composable
 fun TidyTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = lightColorScheme(
-            primary = Tidy.Blue, onPrimary = Color.White, background = Tidy.Backdrop, surface = Tidy.Card,
-            onSurface = Tidy.Ink, onBackground = Tidy.Ink, secondary = Tidy.Green, error = Tidy.Red,
+        colorScheme = darkColorScheme(
+            primary = Tidy.Blue,
+            onPrimary = Color.White,
+            background = Tidy.Backdrop,
+            surface = Tidy.Card,
+            surfaceVariant = Tidy.Grey,
+            onSurface = Tidy.Ink,
+            onBackground = Tidy.Ink,
+            secondary = Tidy.Purple,
+            onSecondary = Color.White,
+            error = Tidy.Red,
+            onError = Color.White,
+            outline = Tidy.Line,
         ),
         typography = typography,
         content = content,

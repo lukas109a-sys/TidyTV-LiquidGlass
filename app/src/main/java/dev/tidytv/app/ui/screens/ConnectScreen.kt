@@ -193,7 +193,7 @@ private fun PressAllow(state: ConnectState.PressAllow, onEvent: (ConnectEvent) -
 @Composable
 private fun AllowDialogPicture() {
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Tidy.Ink).padding(18.dp)
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF1A1026)).padding(18.dp)
             .semantics { contentDescription = "A TV exibe: Permitir depuração USB? com Sempre permitir e Permitir" },
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -246,12 +246,12 @@ private fun CodeBoxes(code: String, onChange: (String) -> Unit) {
                 for (i in 0 until 6) {
                     Box(
                         Modifier.weight(1f).height(58.dp).clip(RoundedCornerShape(12.dp))
-                            .background(androidx.compose.ui.graphics.Color.White)
+                            .background(Tidy.Grey)
                             .border(2.dp, if (i == code.length) Tidy.Blue else Tidy.Line, RoundedCornerShape(12.dp)),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(code.getOrNull(i)?.toString() ?: "–", style = MaterialTheme.typography.headlineMedium,
-                            color = if (i < code.length) Tidy.Ink else Tidy.Line)
+                            color = if (i < code.length) Tidy.Ink else Tidy.Muted)
                     }
                 }
             }

@@ -264,7 +264,8 @@ final class Config {
     final String glassStyle;
 
     static final String GLOW_RADIAL = "radial", GLOW_HORIZON = "horizon";
-    static final String GLASS_DEFAULT = "glass", GLASS_RIM = "rim", GLASS_HALO = "halo", GLASS_LIQUID = "liquid";
+    static final String GLASS_DEFAULT = "glass", GLASS_RIM = "rim", GLASS_HALO = "halo", GLASS_LIQUID = "liquid",
+            GLASS_NOVA1 = "nova1", GLASS_NOVA2 = "nova2";
     /** Show each rotating wallpaper's name from wallpapers/captions.txt (config.xml / theme wallpaper_captions). */
     final boolean wallpaperCaptions;
     /** Answer VIEW_INPUTS with the Inputs menu (handle_view_inputs); see InputsRequestActivity. */
@@ -439,6 +440,8 @@ final class Config {
         if (value == null) return GLASS_DEFAULT;
         String v = value.trim();
         if (GLASS_LIQUID.equalsIgnoreCase(v) || "liquid-glass".equalsIgnoreCase(v)) return GLASS_LIQUID;
+        if (GLASS_NOVA1.equalsIgnoreCase(v) || "nova-1".equalsIgnoreCase(v)) return GLASS_NOVA1;
+        if (GLASS_NOVA2.equalsIgnoreCase(v) || "nova-2".equalsIgnoreCase(v)) return GLASS_NOVA2;
         if (GLASS_RIM.equalsIgnoreCase(v)) return GLASS_RIM;
         return GLASS_HALO.equalsIgnoreCase(v) ? GLASS_HALO : GLASS_DEFAULT;
     }
@@ -726,6 +729,23 @@ final class Config {
                     dockGlass = true;
                     dockBand = true;
                     alwaysShowNames = true;
+                } else if (GLASS_NOVA1.equals(glassStyle)) {
+                    dockGlass = true;
+                    dockBand = true;
+                    alwaysShowNames = true;
+                    background = 0xFFEEF1F6;
+                    uniformTiles = false;
+                } else if (GLASS_NOVA2.equals(glassStyle)) {
+                    dockGlass = true;
+                    dockBand = true;
+                    alwaysShowNames = true;
+                    uniformTiles = true;
+                    cinematic = true;
+                    dockTitle = true;
+                    dateBelowClock = true;
+                    headerWhite = true;
+                    appGlow = true;
+                    ambientGlow = true;
                 } else if (GLASS_DEFAULT.equals(glassStyle)) {
                     dockGlass = true;
                     dockBand = true;

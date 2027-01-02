@@ -209,7 +209,7 @@ fun ShareCardDialog(card: Bitmap, onShare: () -> Unit, onStar: () -> Unit, onTel
             )
             Body("Mostre para seus amigos como você limpou sua TV. O TidyTV é gratuito e de código aberto.", align = androidx.compose.ui.text.style.TextAlign.Center)
             BigButton("Compartilhar cartão", onShare, color = Tidy.Blue)
-            BigButton("Dar estrela no GitHub", onStar, color = Color.White, textColor = Tidy.Ink, leading = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Star, null, tint = Tidy.Ink) })
+            BigButton("Dar estrela no GitHub", onStar, color = Tidy.Grey, textColor = Tidy.Ink, leading = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Star, null, tint = Tidy.Ink) })
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextLink("Conte o que gostou", onTellUs)
                 TextLink("Agora não", onDismiss, color = Tidy.Muted)

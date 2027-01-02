@@ -68,28 +68,28 @@ fun LinuxDesktopScreen(
                         BigButton(
                             if (s.busy) (s.progress ?: "Abrindo Modo Ultra-Leve…") else "Abrir Modo Ultra-Leve (Openbox 720p)",
                             { onLaunch(DesktopProfile.ULTRA_LIGHT, focusMode, false) },
-                            color = Color(0xFF0F766E),
+                            color = Tidy.Blue,
                             enabled = !s.busy,
                         )
                         BigButton(
                             "Abrir XFCE Otimizado (720p sem sombras)",
                             { onLaunch(DesktopProfile.XFCE_OPTIMIZED, focusMode, false) },
-                            color = Color.White,
-                            textColor = Tidy.Ink,
+                            color = Tidy.Purple,
+                            textColor = Color.White,
                             enabled = !s.busy,
                         )
                     } else {
                         BigButton(
                             if (s.busy) (s.progress ?: "Ativando Modo Ultra-Leve…") else "Ativar Modo Ultra-Leve (Openbox + 720p, ~20s)",
                             onInstallUltraLight,
-                            color = Color(0xFF0F766E),
+                            color = Tidy.Blue,
                             enabled = !s.busy,
                         )
                         BigButton(
                             "Abrir XFCE Otimizado (720p sem sombras)",
                             { onLaunch(DesktopProfile.XFCE_OPTIMIZED, focusMode, false) },
-                            color = Color.White,
-                            textColor = Tidy.Ink,
+                            color = Tidy.Purple,
+                            textColor = Color.White,
                             enabled = !s.busy,
                         )
                     }
@@ -104,15 +104,15 @@ fun LinuxDesktopScreen(
                     BigButton(
                         if (s.busy) (s.progress ?: "Instalando na TV…") else "Instalar Linux Desktop Ultra-Leve",
                         onInstall,
-                        color = Color(0xFF0F766E),
+                        color = Tidy.Blue,
                         enabled = !s.busy,
                     )
                     if (partiallyInstalled && !s.busy) {
                         BigButton(
                             "Já terminou na TV? Abrir Desktop agora",
                             { onLaunch(if (hasOpenbox) DesktopProfile.ULTRA_LIGHT else DesktopProfile.XFCE_OPTIMIZED, focusMode, false) },
-                            color = Color.White,
-                            textColor = Tidy.Ink,
+                            color = Tidy.Purple,
+                            textColor = Color.White,
                         )
                     }
                 }

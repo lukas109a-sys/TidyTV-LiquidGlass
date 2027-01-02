@@ -53,6 +53,12 @@ jobs:
           unzip -l "$APK" | grep "assets/voice/tidytv-voice.apk"
           unzip -l "$APK" | grep "assets/themes/liquid-glass/config.json"
           unzip -l "$APK" | grep "assets/themes/liquid-glass/screenshot.jpg"
+          unzip -l "$APK" | grep "assets/themes/nova-1/config.json"
+          unzip -l "$APK" | grep "assets/themes/nova-1/wallpaper.jpg"
+          unzip -l "$APK" | grep "assets/themes/nova-1/screenshot.jpg"
+          unzip -l "$APK" | grep "assets/themes/nova-2/config.json"
+          unzip -l "$APK" | grep "assets/themes/nova-2/wallpaper.jpg"
+          unzip -l "$APK" | grep "assets/themes/nova-2/screenshot.jpg"
           unzip -l "$APK" | grep "assets/themes/glass/config.json"
           unzip -l "$APK" | grep "assets/themes/glass-gallery/config.json"
           unzip -l "$APK" | grep "assets/themes/midnight-glass/config.json"
@@ -70,7 +76,7 @@ jobs:
       - name: Stage release APK
         run: |
           mkdir -p release-apks
-          cp app/build/outputs/apk/release/app-release.apk release-apks/TidyTV-PTBR-LiquidGlass-v2.3.0.apk
+          cp app/build/outputs/apk/release/app-release.apk release-apks/TidyTV-PTBR-LiquidGlass-v2.4.0.apk
           ls -lh release-apks/
 
       - name: Upload APK artifact

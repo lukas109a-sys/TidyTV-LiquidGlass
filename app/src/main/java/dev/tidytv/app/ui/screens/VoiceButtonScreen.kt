@@ -59,7 +59,7 @@ fun VoiceButtonScreen(
                     BigButton(
                         if (s.busy) "Restaurando…" else "Voltar ao Google Assistente original",
                         onDisable,
-                        color = Color.White,
+                        color = Tidy.Grey,
                         textColor = Tidy.Ink,
                         enabled = !s.busy,
                     )
@@ -67,7 +67,7 @@ fun VoiceButtonScreen(
                     BigButton(
                         if (s.busy) "Ativando no controle da TV…" else "Ativar botão de voz → SmartTube",
                         onEnable,
-                        color = Tidy.Green,
+                        color = Tidy.Blue,
                         enabled = !s.busy,
                     )
                 }

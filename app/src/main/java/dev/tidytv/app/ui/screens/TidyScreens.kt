@@ -162,6 +162,26 @@ fun HomeScreenStep(
                     add(
                         HomeChoiceItem(
                             app = HomeApp.STYLED,
+                            presetLook = LookId.NOVA_1,
+                            title = "Minimalista Claro · Nova 1",
+                            tag = "Nova 1",
+                            benefit = "Visual claro estilo estúdio: fundo branco suave, relógio fino escuro, dock flutuante branco e foco limpo",
+                            themePreviewId = "nova-1",
+                        ),
+                    )
+                    add(
+                        HomeChoiceItem(
+                            app = HomeApp.STYLED,
+                            presetLook = LookId.NOVA_2,
+                            title = "Curvas de Luz · Nova 2",
+                            tag = "Nova 2",
+                            benefit = "Ondas neon roxo e azul elétrico, destaque do app no topo, dock em vidro translúcido e ícones coloridos",
+                            themePreviewId = "nova-2",
+                        ),
+                    )
+                    add(
+                        HomeChoiceItem(
+                            app = HomeApp.STYLED,
                             presetLook = LookId.GLASS,
                             title = "Vidro",
                             tag = "Vidro fosco",
@@ -295,7 +315,7 @@ val HomeApp.title: String get() = when (this) {
 
 private val HomeApp.blurb: String get() = when (this) {
     HomeApp.SIMPLE -> "Uma tela calma e ultraleve (54 KB) só com seus apps, HDMI e relógio. Reorganize os apps direto pela TV. Dá para voltar à original a qualquer momento."
-    HomeApp.STYLED -> "Launcher com visual Liquid Glass estilo iPhone (iOS 26), cards cristalinos, dock em vidro flutuante e seletor Liquid Glass / Vidro / Padrão direto na TV."
+    HomeApp.STYLED -> "Launcher com visual Liquid Glass estilo iPhone (iOS 26), Minimalista Claro (Nova 1), Curvas de Luz (Nova 2), Vidro e seletor direto na TV."
     HomeApp.PROJECTIVY -> "Launcher gratuita popular com fileiras personalizáveis. Instalada direto pela Play Store da TV."
 }
 
@@ -307,7 +327,7 @@ private val HomeApp.preview: Int? get() = when (this) {
 
 val HomeApp.tip: String get() = when (this) {
     HomeApp.SIMPLE -> "Aperte Início (Home) no controle para ver. Segure OK (ou Menu) em um app para mover, trocar ou remover."
-    HomeApp.STYLED -> "Aperte Início (Home) no controle para ver. Segure OK em Configurações na TV para alternar entre Liquid Glass, Vidro e Padrão a qualquer hora."
+    HomeApp.STYLED -> "Aperte Início (Home) no controle para ver. Segure OK em Configurações na TV para alternar entre Liquid Glass, Nova 1, Nova 2, Vidro e Padrão a qualquer hora."
     HomeApp.PROJECTIVY -> "Aperte Início (Home) no controle para ver. Personalize nas configurações do próprio Projectivy."
 }
 
@@ -342,7 +362,7 @@ private fun HomePreview(app: HomeApp) {
         Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(16.dp)),
         contentScale = ContentScale.Crop,
     ) else Column(
-        Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(16.dp)).background(Tidy.Ink).padding(12.dp),
+        Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(16.dp)).background(Tidy.Grey).padding(12.dp),
         verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text("Projectivy Launcher", style = MaterialTheme.typography.titleMedium, color = Color.White)

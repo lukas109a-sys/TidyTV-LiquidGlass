@@ -184,7 +184,7 @@ private fun FewFoundCard(count: Int, onShowMore: () -> Unit) {
             style = MaterialTheme.typography.titleMedium, color = Tidy.Ink,
         )
         Spacer(Modifier.heightIn(min = 10.dp))
-        BigButton("Mostrar mais apps", onShowMore, color = Color.White, textColor = Tidy.Ink)
+        BigButton("Mostrar mais apps", onShowMore, color = Tidy.Grey, textColor = Tidy.Ink)
     }
 }
 

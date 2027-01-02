@@ -124,8 +124,8 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 import androidx.compose.ui.unit.min
 
-private val DeepBlue = Color(0xFF1B4FD8)
-private val PadPaper = Color(0xFFF3F7FF)
+private val DeepBlue = Color(0xFF581C87)
+private val PadPaper = Color(0xFF181126)
 private val HoldDelayMs = 350L
 private val HoldEveryMs = 125L // about 8 keys a second
 private val TouchpadStep = 48.dp
@@ -302,7 +302,7 @@ private fun ModeSwitch(touchpad: Boolean, enabled: Boolean, onChange: (Boolean) 
 
 @Composable
 private fun Segment(label: String, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
-    val bg by animateColorAsState(if (selected) Color.White else Color.Transparent, label = "seg")
+    val bg by animateColorAsState(if (selected) Tidy.Card else Color.Transparent, label = "seg")
     Box(
         Modifier.height(40.dp).widthIn(min = 104.dp)
             .then(if (selected) Modifier.shadow(3.dp, RoundedCornerShape(999.dp), ambientColor = Tidy.Blue.copy(alpha = 0.25f), spotColor = Tidy.Blue.copy(alpha = 0.25f)) else Modifier)
@@ -382,7 +382,7 @@ private fun DPad(enabled: Boolean, press: (RemoteKey) -> Unit) {
                 Box(
                     Modifier.align(Alignment.Center).size(side * 0.4f).scale(okScale)
                         .shadow(if (ok) 2.dp else 8.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.3f), spotColor = DeepBlue)
-                        .clip(CircleShape).background(if (ok) Tidy.BlueSoft else Color.White)
+                        .clip(CircleShape).background(if (ok) Tidy.BlueSoft else Tidy.Card)
                         .semantics { contentDescription = "OK"; role = Role.Button; onClick { send(RemoteKey.OK); true } },
                     contentAlignment = Alignment.Center,
                 ) { Text("OK", style = MaterialTheme.typography.titleLarge, color = Tidy.Blue) }
@@ -508,7 +508,7 @@ private fun VolumeRocker(enabled: Boolean, press: (RemoteKey) -> Unit) {
         HoldKey(Icons.Rounded.Add, "Aumentar volume", enabled, Modifier.weight(1f).fillMaxWidth()) { send(RemoteKey.VOLUME_UP) }
         Box(
             Modifier.size(44.dp).shadow(3.dp, CircleShape, ambientColor = Tidy.Blue.copy(alpha = 0.25f), spotColor = Tidy.Blue.copy(alpha = 0.25f))
-                .clip(CircleShape).background(Color.White)
+                .clip(CircleShape).background(Tidy.Card)
                 .clickable(enabled = enabled, role = Role.Button) { send(RemoteKey.MUTE) }
                 .semantics { contentDescription = "Mudo" },
             contentAlignment = Alignment.Center,
@@ -567,7 +567,7 @@ private fun QuickApps(s: RemoteState, enabled: Boolean, onLaunch: (RemoteApp) ->
         s.bar().forEach { app ->
             Box(
                 Modifier.size(52.dp).shadow(3.dp, RoundedCornerShape(16.dp), ambientColor = Tidy.Blue.copy(alpha = 0.2f), spotColor = Tidy.Blue.copy(alpha = 0.2f))
-                    .clip(RoundedCornerShape(16.dp)).background(Color.White)
+                    .clip(RoundedCornerShape(16.dp)).background(Tidy.Grey)
                     .clickable(enabled = enabled, role = Role.Button) { onLaunch(app) }
                     .semantics { contentDescription = app.label },
                 contentAlignment = Alignment.Center,

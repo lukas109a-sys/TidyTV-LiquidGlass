@@ -223,6 +223,10 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private final boolean uniformTiles;
     /** Apple iOS 26 / tvOS 26 Liquid Glass translucent crystal tiles (glass_style = "liquid"). */
     private final boolean liquidGlass;
+    /** Nova 1 minimalist light daylight launcher: dark charcoal labels and clean light fallback tiles. */
+    private final boolean lightUi;
+    /** Nova 2 Curvas de Luz: vibrant uniform tiles framed with a luminous violet-white glass rim. */
+    private final boolean nova2Glass;
     /** Packages drawn from their icon and name even when they have a banner (config.xml icon_tiles). */
     private final Set<String> iconTiles;
     private final List<Entry> items = new ArrayList<>();
@@ -254,6 +258,8 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         this.appBanners = cfg.appBanners;
         this.uniformTiles = cfg.uniformTiles;
         this.liquidGlass = Config.GLASS_LIQUID.equals(cfg.glassStyle);
+        this.lightUi = Config.GLASS_NOVA1.equals(cfg.glassStyle);
+        this.nova2Glass = Config.GLASS_NOVA2.equals(cfg.glassStyle);
         // Tiles keep their identity across reload(), so a focused tile stays on its app instead of
         // its view being rebound to whatever app now sits in that slot.
         setHasStableIds(true);
@@ -483,6 +489,10 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         h.card.setVisibility(View.VISIBLE);
         h.card.setFocusable(true);
         h.name.setText(e.name);
+        if (lightUi) {
+            h.name.setTextColor(0xFF1E293B);
+            h.label.setTextColor(0xFF1E293B);
+        }
         // The dock has no labels, unless always_show_names asks for them (DockDecoration then makes room in the band).
         // In a single row every tile is the dock's kind: the big title above names it.
         boolean dockKind = DockSlots.inDockRow(dockRow, singleRow, position, dockSize);
@@ -505,7 +515,18 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                     ambientColorAt(position)));
         } else if (uniformTiles && e.banner == null) {
             if (e.backdrop == null) e.backdrop = backdrop(e.icon, ambientColorAt(position));
-            h.card.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, e.backdrop));
+            GradientDrawable tileBg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, e.backdrop);
+            if (nova2Glass) {
+                float d = ctx.getResources().getDisplayMetrics().density;
+                tileBg.setStroke(Math.max(1, Math.round(1.2f * d)), 0x70E9D5FF);
+            }
+            h.card.setBackground(tileBg);
+        } else if (lightUi && e.banner == null) {
+            float d = ctx.getResources().getDisplayMetrics().density;
+            GradientDrawable lightTile = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                    new int[]{0xFFFFFFFF, 0xFFF1F5F9});
+            lightTile.setStroke(Math.max(1, Math.round(1f * d)), 0x3364748B);
+            h.card.setBackground(lightTile);
         }
         if (e.banner != null) {
             h.icon.setImageDrawable(null);

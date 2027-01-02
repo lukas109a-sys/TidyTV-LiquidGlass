@@ -26,6 +26,14 @@ public class GlassStyleTest {
     }
 
     @Test
+    public void novaStylesByNameAnyCase() {
+        assertEquals(Config.GLASS_NOVA1, Config.glassStyle("nova1"));
+        assertEquals(Config.GLASS_NOVA1, Config.glassStyle(" Nova-1 "));
+        assertEquals(Config.GLASS_NOVA2, Config.glassStyle("nova2"));
+        assertEquals(Config.GLASS_NOVA2, Config.glassStyle(" NOVA-2 "));
+    }
+
+    @Test
     public void anythingElseIsGlass() {
         assertEquals(Config.GLASS_DEFAULT, Config.glassStyle("glass"));
         assertEquals(Config.GLASS_DEFAULT, Config.glassStyle(""));

@@ -43,6 +43,8 @@
             android:orientation="horizontal">
 
             <TextView android:id="@+id/styleLiquid" style="@style/SettingsColumnChoice" android:text="@string/visual_style_liquid_glass" />
+            <TextView android:id="@+id/styleNova1" style="@style/SettingsColumnChoice" android:text="@string/visual_style_nova1" />
+            <TextView android:id="@+id/styleNova2" style="@style/SettingsColumnChoice" android:text="@string/visual_style_nova2" />
             <TextView android:id="@+id/styleGlass" style="@style/SettingsColumnChoice" android:text="@string/visual_style_glass" />
             <TextView android:id="@+id/styleClassic" style="@style/SettingsColumnChoice" android:text="@string/visual_style_classic" />
         </LinearLayout>

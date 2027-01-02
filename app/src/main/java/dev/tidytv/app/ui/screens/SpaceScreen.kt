@@ -81,7 +81,7 @@ fun SpaceScreen(s: SpaceState, tvName: String?, labels: Map<String, String>, onC
                 } else Text("Tamanho do armazenamento desconhecido", style = MaterialTheme.typography.titleMedium, color = Tidy.Ink)
                 Row(Modifier.padding(top = 10.dp)) {
                     // Android counts app caches only about once a day, so before a clear this is an estimate.
-                    InfoChip(Icons.Rounded.Storage, if (s.estimated) "Caches: cerca de ${st.cacheMb} MB" else "Caches: limpos", color = Color.White, textColor = Tidy.Ink)
+                    InfoChip(Icons.Rounded.Storage, if (s.estimated) "Caches: cerca de ${st.cacheMb} MB" else "Caches: limpos", color = Tidy.Grey, textColor = Tidy.Ink)
                 }
                 if (s.clearing) Text("O Android está limpando os caches em segundo plano. O espaço livre acima atualiza durante o processo.", style = MaterialTheme.typography.bodyMedium, color = Tidy.Muted, modifier = Modifier.padding(top = 8.dp))
             }

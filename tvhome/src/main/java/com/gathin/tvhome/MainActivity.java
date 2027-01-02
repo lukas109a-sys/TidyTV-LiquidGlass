@@ -701,7 +701,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             }
         });
         if (dockRow) grid.addItemDecoration(new DockDecoration(COLUMNS, density, cinematic, cfg.alwaysShowNames, cfg.dockOpacity, cfg.dockGlass, cfg.dockEvenPadding, cfg.dockBand,
-                singleRow, cfg.dockBandAll, Config.GLASS_LIQUID.equals(cfg.glassStyle)));
+                singleRow, cfg.dockBandAll, cfg.glassStyle));
         if (cfg.fadeRows) TopFade.attach(grid, 48 * density);
         // Reduced motion: the tiles are simply there, with no entrance (reloadApps skips it there too).
         if (animations && !reducedMotion) {
@@ -958,6 +958,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             }
         }
         if (festive) applyFestiveSkin((TextView) btnInputs, (TextView) btnSettings);
+        if (Config.GLASS_NOVA1.equals(cfg.glassStyle)) applyLightTheme((TextView) btnInputs, (TextView) btnSettings);
 
         // Hide the glass when focus leaves the tiles.
         // Taken off in onDestroy: recreate() keeps the window, and a listener left on it held every earlier Home.
@@ -3183,6 +3184,33 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         setFestiveIcon(settings, marigold);
         addFocusAction(inputs, bell::ring);
         addFocusAction(settings, marigold::turn);
+    }
+
+    /** Nova 1 minimalist light studio theme: crisp dark charcoal ink on the alabaster surface. */
+    private void applyLightTheme(TextView inputs, TextView settings) {
+        final int inkPrimary = 0xFF1A202C;
+        final int inkSecondary = 0xFF475569;
+        final int inkMuted = 0xFF64748B;
+        ((TextView) findViewById(R.id.clock)).setTextColor(inkPrimary);
+        ((TextView) findViewById(R.id.ampm)).setTextColor(inkSecondary);
+        ((TextView) findViewById(R.id.date)).setTextColor(inkSecondary);
+        shamsiDate.setTextColor(inkPrimary);
+        lunarDate.setTextColor(inkMuted);
+        findViewById(R.id.clockDivider).setBackgroundColor(0x331E293B);
+        greetingColor = inkMuted;
+        greeting.setTextColor(inkMuted);
+        stats.setTextColor(inkSecondary);
+        heroName.setTextColor(inkPrimary);
+        heroMeta.setTextColor(inkSecondary);
+        ColorStateList lightPillInk = getColorStateList(R.drawable.pill_text_light);
+        TextView[] pills = {inputs, btnWifi, btnVpn, (TextView) btnReorder, (TextView) btnLibraryTop, settings};
+        for (TextView pill : pills) {
+            if (pill == null) continue;
+            pill.setBackgroundResource(R.drawable.pill_bg_light);
+            pill.setTextColor(lightPillInk);
+            pill.setCompoundDrawableTintList(lightPillInk);
+        }
+        if (wifiPlainTint != null) wifiPlainTint = lightPillInk;
     }
 
     private static void setFestiveIcon(TextView pill, Drawable icon) {
